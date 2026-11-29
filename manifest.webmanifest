@@ -1,7 +1,7 @@
 {
-  "name": "Kokboken",
-  "short_name": "Kokboken",
-  "description": "Familjens kokbok",
+  "name": "Smakboken",
+  "short_name": "Smakboken",
+  "description": "Recept, dryck och restauranger",
   "lang": "sv",
   "display": "standalone",
   "background_color": "#1C1612",

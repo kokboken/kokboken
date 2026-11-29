@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kokboken</title>
-<meta name="description" content="Familjens kokbok">
+<title>Smakboken</title>
+<meta name="description" content="Recept, dryck och restauranger">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="ikon-192.png">
 <link rel="apple-touch-icon" href="ikon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Kokboken">
+<meta name="apple-mobile-web-app-title" content="Smakboken">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#1C1612" id="themecolor">
 <style>
@@ -26,7 +26,7 @@
   .msg img { width: 88px; height: 88px; border-radius: 20px; }
   .msg h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 2rem; margin: 16px 0 8px; }
   .msg p { color: var(--muted); margin: 0; }
-  /* Rutan "Lägg Kokboken på hemskärmen", visas tills man har lagt till appen eller stängt rutan. */
+  /* Rutan "Lägg Smakboken på hemskärmen", visas tills man har lagt till appen eller stängt rutan. */
   .tips { position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 10; display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: #B5482F; color: #fff; box-shadow: 0 8px 28px rgba(0,0,0,.35); font-size: .95rem; line-height: 1.4; }
   .tips img { width: 40px; height: 40px; border-radius: 10px; flex: none; }
   .tips div { flex: 1; }
@@ -59,11 +59,11 @@
   function inAppBrowser() { return /FBAN|FBAV|Instagram|Messenger|Line\/|GSA\//.test(navigator.userAgent); }
   function renderTip(t) {
     var text, btn = '';
-    if (inAppBrowser()) text = 'Öppna länken i Safari eller Chrome först, sedan kan du lägga Kokboken på hemskärmen.';
+    if (inAppBrowser()) text = 'Öppna länken i Safari eller Chrome först, sedan kan du lägga Smakboken på hemskärmen.';
     else if (isIOS()) text = 'Tryck på Dela-ikonen <span aria-hidden="true">⬆︎</span> nedanför och välj <b>Lägg till på hemskärmen</b>.';
-    else if (installEvent) { text = 'Få Kokboken som en app på telefonen.'; btn = '<button class="go" id="tipsGo">Installera</button>'; }
+    else if (installEvent) { text = 'Få Smakboken som en app på telefonen.'; btn = '<button class="go" id="tipsGo">Installera</button>'; }
     else text = 'Öppna webbläsarens meny <span aria-hidden="true">⋮</span> och välj <b>Lägg till på startskärmen</b>.';
-    t.innerHTML = '<img src="ikon-192.png" alt=""><div><strong>Lägg Kokboken på hemskärmen</strong>' + text + '</div>' + btn + '<button class="x" id="tipsX" aria-label="Stäng">✕</button>';
+    t.innerHTML = '<img src="ikon-192.png" alt=""><div><strong>Lägg Smakboken på hemskärmen</strong>' + text + '</div>' + btn + '<button class="x" id="tipsX" aria-label="Stäng">✕</button>';
     document.getElementById('tipsX').onclick = function () { t.remove(); try { localStorage.setItem('kokboken-tips', 'stangd'); } catch (e) {} };
     var go = document.getElementById('tipsGo');
     if (go) go.onclick = function () { installEvent.prompt(); installEvent.userChoice.then(function () { t.remove(); }); };
@@ -105,13 +105,13 @@
   var srv = OLD[app] ? '' : (app === 'test' || app === 'nytest') ? 'test' : 'skarp';
   if (key) {
     var f = document.createElement('iframe');
-    f.title = 'Kokboken';
+    f.title = 'Smakboken';
     f.allow = 'clipboard-read; clipboard-write; web-share; fullscreen; screen-wake-lock';
     f.src = srv ? 'app.html?srv=' + srv + '&k=' + encodeURIComponent(key) : base + '?k=' + encodeURIComponent(key);
     document.body.appendChild(f);
     showInstallTip();
   } else {
-    document.body.innerHTML = '<div class="msg"><img src="ikon-192.png" alt=""><h1>Kokboken</h1><p>Be Victor eller Lovisa om din länk.</p></div>';
+    document.body.innerHTML = '<div class="msg"><img src="ikon-192.png" alt=""><h1>Smakboken</h1><p>Be Victor eller Lovisa om din länk.</p></div>';
   }
 </script>
 </body>

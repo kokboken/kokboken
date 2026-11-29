@@ -1,8 +1,8 @@
-/* Service worker: gör att Chrome på Android räknar Kokboken som en installerbar app,
+/* Service worker: gör att Chrome på Android räknar Smakboken som en installerbar app,
    och sparar nya appen (app.html) i telefonen så att den startar utan att vänta på nätet.
    app.html visas ur telefonens minne och uppdateras i bakgrunden; en ny version syns vid nästa start.
    Allt annat (startsidan, Googles server, bilder) går vidare som vanligt. */
-var CACHE = 'kokboken-app-1';
+var CACHE = 'kokboken-app-2';
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', function (e) {
