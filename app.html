@@ -79,6 +79,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tabhead button{background:none;border:0;padding:4px 0;font:inherit;color:var(--muted);cursor:pointer;font-size:1.15rem;min-height:40px}
 .tabhead button[aria-pressed="true"]{color:var(--ink);font-size:1.7rem;border-bottom:2px solid var(--enamel)}
 .tabhead .count{font-family:var(--sans)}
+/* Dryck har tre delar (Druckit, Hemma, Drinkar), så rubriken är lite mindre för att ＋ ska rymmas på samma rad. */
+.tabhead.tight{gap:10px}
+.tabhead.tight button{font-size:1.05rem}
+.tabhead.tight button[aria-pressed="true"]{font-size:1.45rem}
 .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 12px;margin-top:4px}
 .rcard{position:relative;display:flex;flex-direction:column;background:none;border:0;padding:0;text-align:left;cursor:pointer}
 .rcard img,.rcard .ph{width:100%;aspect-ratio:4/3;border-radius:10px;object-fit:cover;background:var(--enamel-soft);display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:2.2rem;color:var(--enamel)}
@@ -276,6 +280,15 @@ li.v-add::marker{color:var(--dill)}
 a.btn{text-decoration:none;color:var(--ink)}
 .extrow{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:-4px 0 14px}
 .extrow .tag{margin:0}
+/* Dryck: Hemma med − och ＋ på raden, och samma på dryckens sida. */
+.index li.homerow{display:flex;align-items:center;gap:8px}
+.index li.homerow .entry{flex:1;min-width:0}
+.homerow .stepper,.homecount .stepper{flex:none}
+.homerow .stepper button,.homecount .stepper button{width:44px;height:44px}
+.stepper button:disabled{opacity:.35;cursor:default}
+.homecount{display:flex;align-items:center;gap:12px;margin:0 0 14px;font-weight:600}
+.drinkinfo{margin:-4px 0 12px;line-height:1.6}
+.pairline{margin:0 0 10px}
 a.tag{text-decoration:none;color:inherit}
 .favmark{color:var(--lingon);font-weight:700;font-size:.9rem}
 .starbtn{margin-top:10px;min-height:46px;padding:8px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-weight:700;font-size:1rem;cursor:pointer}
@@ -600,7 +613,7 @@ function pushPrefs(){
     try { google.script.run.withFailureHandler(() => {}).withSuccessHandler(() => { prefSent = j; }).savePrefs(j, KEY); } catch (e) {}
   }, 1500);
 }
-let D = { me: null, books: [], people: [], recipes: [], totest: [], season: [], restaurants: [], reviews: [] };
+let D = { me: null, books: [], people: [], recipes: [], totest: [], season: [], restaurants: [], reviews: [], drinks: [] };
 let loaded = false, pending = 0, lastLoad = 0;
 const byId = id => D.recipes.find(r => r.id === id);
 
@@ -875,19 +888,20 @@ const ICONS = {
   ideas: '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg>',
   season: '<svg viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15z"/><path d="M5 19l7-7"/></svg>',
   restaurants: '<svg viewBox="0 0 24 24"><path d="M6 3v6a2 2 0 0 0 4 0V3"/><path d="M8 11v10"/><path d="M17 21V3c-2 1.5-3 4.5-3 7.5 0 2 1 3.5 3 3.5"/></svg>',
+  drinks: '<svg viewBox="0 0 24 24"><path d="M7 3h10l-.4 5.2a4.6 4.6 0 0 1-9.2 0z"/><path d="M7.3 7h9.4"/><path d="M12 12.8V21"/><path d="M8 21h8"/></svg>',
   people: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>'
 };
 /* Säsong är inte längre en egen flik (Victor, nov 2026): I säsong är ett filter i Recept, och vad som är i säsong visas i openSeasonInfo. Veckan och Handla togs bort i nov 2026 (Smakboken, fas 0). */
-const TABS = [['home','Hem'],['recipes','Recept'],['restaurants','Restauranger']];
-/* Läsare ser Hem, Recept och Restauranger. */
-const READER_TABS = ['home', 'recipes', 'restaurants'];
+const TABS = [['home','Hem'],['recipes','Recept'],['restaurants','Restauranger'],['drinks','Dryck']];
+/* Läsare ser Hem, Recept, Restauranger och Dryck (Druckit och Drinkar, inte Hemma). */
+const READER_TABS = ['home', 'recipes', 'restaurants', 'drinks'];
 /* Flikar man har valt bort under Anpassa menyn, sparat i telefonen. Hem och Recept finns alltid. Är listan tom syns inte Anpassa menyn. */
-const OPTIONAL_TABS = ['restaurants'];
+const OPTIONAL_TABS = ['restaurants', 'drinks'];
 function hiddenTabs(){ let h = []; try { h = JSON.parse(prefGet('kokboken-flikar') || '[]'); } catch (e) {} return Array.isArray(h) ? h.filter(k => OPTIONAL_TABS.includes(k)) : []; }
 const tabOn = k => !hiddenTabs().includes(k);
 function openTabPrefs(){
   S.detail = null;
-  const names = { restaurants: 'Restauranger' };
+  const names = { restaurants: 'Restauranger', drinks: 'Dryck' };
   const opts = OPTIONAL_TABS.filter(() => !isReader());
   showDlg(`<h2>Anpassa menyn</h2>
     <p class="muted" style="margin:0 0 10px">Välj vilka flikar som ska synas längst ner. Hem och Recept finns alltid. Valet sparas i den här telefonen, och inget försvinner ur kokboken.</p>
@@ -905,7 +919,7 @@ function render(){
   $('#tabs').innerHTML = tabs.map(([k, l]) => `<button data-act="tab" data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ''}><span class="ic">${ICONS[k]}</span><span>${l}</span></button>`).join('');
   if (!loaded) return;
   const scrollY = window.scrollY;
-  $('#main').innerHTML = ({ home: viewHome, recipes: viewRecipes, restaurants: viewRestaurants, people: viewPeople })[S.tab]();
+  $('#main').innerHTML = ({ home: viewHome, recipes: viewRecipes, restaurants: viewRestaurants, drinks: viewDrinks, people: viewPeople })[S.tab]();
   window.scrollTo(0, scrollY);
   saveState();
 }
@@ -1351,6 +1365,7 @@ function openHelp(){
     ${sec('Laga nu', 'Stor text och avbockning, och under varje steg står ingredienserna som behövs. Står det en tid i steget kan du starta en timer. Skärmen hålls tänd.' + (reader ? ' Med Ingredienser skickar du det du behöver köpa som sms eller kopierar det.' : ' Under ⋯ i ett recept skickar Dela ingredienserna det du behöver köpa som sms, eller kopierar det.'))}
     ${reader ? '' : sec('Att testa', 'Recept eller idéer ni vill prova. De visas för sig och flyttas till Recept när ni har lagat dem och tryckt Klart, vi har lagat den.')}
     ${sec('Restauranger', reader ? 'Här ser du kokbokens restauranger med betyg för smak och mysighet och varje besök. Visa på kartan öppnar kartan.' : 'Lägg till ställen med ＋. Skriv namnet och staden, klistra in en länk eller fotografera skylten, så fyller AI i resten. Efter varje besök sätter var och en betyg 1–5 för smak och mysighet, och snitten räknas fram. En 5:a som sticker ut kan du stjärnmärka som klar favorit. På restaurangens sida syns Googles betyg och, med Uppdatera guiderna, Michelin, White Guide och World of Mouth. Har någon redan lagt in besöket trycker du Lägg till mitt betyg. Under Vill testa sparar ni ställen ni inte har varit på än, och dem ser bara ni. De flyttas till Besökta vid första besöket. Bilder lägger du till på restaurangens sida.')}
+    ${sec('Dryck', reader ? 'Under Druckit ser du kokbokens drycker med betyg och omdömen, och under Drinkar recepten på drinkar. Systembolaget under ⋯ söker upp drycken där.' : 'Under Druckit samlar ni vin, öl, cider, sprit och alkoholfritt som ni har druckit, med betyg 1–5. Tryck på ＋ och fotografera etiketten, så fyller AI i resten. Under Hemma ser ni vad som finns hemma och ändrar antalet med − och ＋. Antalet ser bara ni. Drinkar visar recepten med taggen Drink eller Dryck.' + (D.ai ? ' I ett recept ger Dryck till det här under ⋯ förslag utifrån det ni har hemma och det ni har gillat.' : ''))}
     ${reader ? '' : sec('I bokhyllan', 'Har ni kokböcker hemma kan ni fotografera registret, så hamnar bokens recept i appen med sidnummer. När ni lagar ett kan ni fotografera sidan, så blir det ett riktigt recept.')}
     ${D.ai ? sec('Fråga kocken', 'Bolla idéer, fråga om ersättningar eller vad ni kan laga med det ni har. Kocken känner till kokbokens recept och säsongen.' + (reader ? '' : ' Under din initial, Kockens stil, berättar ni vad ni gillar, så svarar kocken på ert sätt.')) : ''}
     ${sec('Hem', 'Ett förslag till i kväll. Nytt förslag ger ett annat, Snabba rätter visar det som går på högst ' + QUICK_MIN + ' minuter och under Har hemma skriver du vad ni har.' + (reader ? '' : ' Att testa och I bokhyllan tar med de recepten, och Anpassa väljer vilka andra kokböcker förslagen får komma från.') + ' Solen eller månen uppe till höger byter mellan ljust och mörkt läge.')}
@@ -1407,6 +1422,7 @@ function drawDetail(){
       const favBtn = edit && !shelf && !isTT(r) ? `<button class="iconbtn favbtn" data-act="fav" aria-pressed="${isFav(r)}" aria-label="${isFav(r) ? 'Favorit. Tryck för att ta bort' : 'Gör till favorit'}">${isFav(r) ? HEART : '♡'}</button>` : favTxt;
       const verOn = !shelf && hasVersions(r);
       const items = [verOn ? `<button class="btn" data-act="verToggle">${d.verOpen ? 'Dölj versioner' : 'Välj version'}</button>` : '', shelf ? '' : '<button class="btn" data-act="shareIng">Dela ingredienserna</button>',
+        D.ai && !shelf && categoryOf(r) !== 'Dryck' ? '<button class="btn" data-act="pairing">Dryck till det här</button>' : '',
         edit ? '<button class="btn" data-act="edit">Redigera recept</button>' : '', edit && D.versionsOn && !shelf ? '<button class="btn" data-act="versions">Ändra versioner</button>' : '',
         edit && foreign ? '<button class="btn" data-act="copyRecipe">Spara i min kokbok</button>' : ''].join('');
       const has = !!items;
@@ -1886,10 +1902,10 @@ const reviewsOf = (part, id) => (D.reviews || []).filter(v => v.kind === part.ki
 /* Snitten över alla besök och personer, t.ex. "Smak 4,3 · Mysighet 3,8". */
 function scoreText(part, list){ return part.scores.map(([k, l]) => { const a = avgOf(list, k); return a ? `${l} ${fmt1(a)}` : ''; }).filter(Boolean).join(' · '); }
 function partState(key, sorts){
-  const st = { book: '', q: '', city: '', kok: '', price: 0, tt: false, fav: false, sort: sorts[0][0] };
+  const st = { book: '', q: '', city: '', kok: '', type: '', view: '', price: 0, tt: false, fav: false, sort: sorts[0][0] };
   let p = null; try { p = JSON.parse(localStorage.getItem('kokboken-' + key) || 'null'); } catch (e) {}
   if (p && typeof p === 'object') {
-    ['book', 'q', 'city', 'kok'].forEach(k => { if (typeof p[k] === 'string') st[k] = p[k]; });
+    ['book', 'q', 'city', 'kok', 'type', 'view'].forEach(k => { if (typeof p[k] === 'string') st[k] = p[k]; });
     st.price = [1, 2, 3].includes(p.price) ? p.price : 0; st.tt = p.tt === true; st.fav = p.fav === true;
     if (sorts.some(s => s[0] === p.sort)) st.sort = p.sort;
   }
@@ -1926,29 +1942,143 @@ PARTS.restaurants = {
     const kokRow = kok.length > 1 || st.kok ? `<div class="chips scroll" role="group" aria-label="Kök">${kok.map(c => `<button class="chip" data-act="partKok" data-part="${this.key}" data-v="${esc(c)}" aria-pressed="${norm(c) === norm(st.kok)}">${esc(c)}</button>`).join('')}</div>` : '';
     const cityRow = cities.length > 1 || st.city ? `<div class="chips scroll" role="group" aria-label="Stad">${cities.map(c => `<button class="chip" data-act="partCity" data-part="${this.key}" data-v="${esc(c)}" aria-pressed="${norm(c) === norm(st.city)}">${esc(c)}</button>`).join('')}</div>` : '';
     return (sortChip || favChip || priceChips ? `<div class="chips scroll">${sortChip}${favChip}${priceChips}</div>` : '') + kokRow + cityRow;
-  }
+  },
+  /* Rubriken: Besökta och Vill testa i den egna kokboken, annars bara namnet. */
+  head(v){
+    const tt = v.canAdd && this.st.tt, nTT = v.canAdd ? v.all.filter(x => x.status === 'testa').length : 0;
+    return v.canAdd ? `<h2 class="sec tabhead"><button data-act="partTT" data-part="${this.key}" data-v="0" aria-pressed="${!tt}">Besökta</button><button data-act="partTT" data-part="${this.key}" data-v="1" aria-pressed="${tt}">Vill testa${nTT ? ` <span class="count">${nTT}</span>` : ''}</button></h2>`
+      : `<h2 class="sec">${esc(v.own ? this.title : `${this.title} i ${bookLabel(v.book)}`)}</h2>`;
+  },
+  body(v){
+    const tt = v.canAdd && this.st.tt, nTT = v.canAdd ? v.all.filter(x => x.status === 'testa').length : 0;
+    if (tt && !nTT) return `<div class="empty">Inga ställen att testa än. Tryck på ＋ och lägg till ett ställe ni vill äta på, gärna med AI: skriv bara namnet och staden.</div>`;
+    if (!v.all.length) return v.canAdd ? `<div class="empty firstbox"><strong>Här samlar ni restaurangerna</strong><p>Lägg till ställen ni har ätit på och sätt betyg på smaken och mysigheten efter varje besök. Ställen ni vill testa kan ni också spara.</p>
+      <div class="row" style="justify-content:center"><button class="btn primary" data-act="partNew" data-part="${this.key}">Lägg till en restaurang</button></div></div>` : `<div class="empty">${v.own ? 'Inga restauranger ännu.' : 'Här finns inga restauranger än.'}</div>`;
+    return partSearchList(this, v.all, tt ? 'Sök bland ställen att testa' : 'Sök namn, stad eller kommentar');
+  },
+  /* Sidan: kök, stad, pris och märkena, betygen utifrån (Google och guiderna) och kartan. */
+  metaRow: (x, rv) => `${x.cuisine ? `<span>${esc(x.cuisine)}</span>` : ''}${x.city ? `<span>${esc(x.city)}</span>` : ''}${x.price ? `<span>${PRICES[x.price]}</span>` : ''}${x.status === 'testa' ? '<span class="ttbadge">Vill testa</span>' : ''}${rv.some(v => v.favorite) ? `<span class="favmark">${STAR} Favorit</span>` : ''}`,
+  extra(x, edit){
+    /* Betygen utifrån. Google kommer från Googles Places API (servern hämtar och förnyar det själv), guiderna (Michelin, White Guide, World of Mouth) från AI med webbsökning (Uppdatera guiderna). */
+    const google = x.google ? `<a class="tag" href="${esc(x.googleUrl || MAPS + encodeURIComponent([x.name, x.city].filter(Boolean).join(' ')))}" target="_blank" rel="noopener">Google ${fmt1(x.google)}${x.googleCount ? ` (${x.googleCount.toLocaleString('sv-SE')})` : ''}</a>` : '';
+    const guides = [x.michelin ? `<span class="tag">${esc(michelinText(x.michelin))}</span>` : '', x.white ? `<span class="tag">White Guide: ${esc(x.white)}</span>` : '',
+      x.wom ? `<a class="tag" href="${esc(x.wom)}" target="_blank" rel="noopener">World of Mouth</a>` : ''].join('');
+    const extBtn = edit && D.ai && this.guideFn ? `<button class="link" data-act="partExt" id="extBtn" style="font-size:.88rem">${x.ext ? 'Uppdatera guiderna' : 'Hämta guiderna'}</button>` : '';
+    const extNote = x.ext ? `<span class="muted" style="font-size:.82rem">${guides ? 'guiderna ' + esc(dateText(x.ext, true)) : 'inte med i guiderna'}</span>` : '';
+    return google || guides || extBtn ? `<div class="extrow">${google}${guides}${extNote}${extBtn}</div>` : '';
+  },
+  links: x => `<a class="btn" href="${esc(MAPS + encodeURIComponent([x.name, x.city].filter(Boolean).join(' ')))}" target="_blank" rel="noopener">Visa på kartan</a>`,
+  moreLinks: () => '',
+  visitNew: 'Nytt besök', visitsTitle: 'Besök', commentHint: 'Vad åt ni? Vad var bäst?', savedText: 'Besöket är sparat.',
+  starNote: 'En 5:a som sticker ut. Stjärnmärkta ställen visas med ' + STAR + ' och kommer först bland lika bra.',
+  noVisits: (x, edit) => edit ? (x.status === 'testa' ? 'Ni har inte varit här än. Tryck på Nytt besök när ni har ätit här.' : 'Inga besök än. Tryck på Nytt besök när ni har ätit här.') : 'Inga besök än.'
 };
 PARTS.restaurants.st = partState('restauranger', PARTS.restaurants.sorts);
+
+/* ================= Dryck (fas 2) =================
+ * Tre delar högst upp: Druckit (listan med betyg, byggstenarna ovan), Hemma (antal, bara den egna kokboken och inte läsare)
+ * och Drinkar (recepten med kategorin Dryck). Omdömena ligger i D.reviews med kind = dryck och betyget i rating. */
+const DRINK_TYPES = ['Rött', 'Vitt', 'Rosé', 'Mousserande', 'Sött och starkvin', 'Öl', 'Cider', 'Sprit', 'Alkoholfritt', 'Annat'];
+const SYSTEMBOLAGET = 'https:' + '/' + '/www.systembolaget.se/sortiment/?textQuery=';
+const VIVINO = 'https:' + '/' + '/www.vivino.com/search/wines?q=';
+const drinkWhere = x => [x.country, x.region].filter(Boolean).join(', ');
+/* Länken till Systembolaget: varans sida om AI har hittat den, annars en sökning på artikelnumret eller namnet. */
+const sbLink = x => x.sbUrl || SYSTEMBOLAGET + encodeURIComponent(x.sbNr || x.name);
+const canCount = x => x.book === me().book && !isReader();
+PARTS.drinks = {
+  key: 'drinks', kind: 'dryck', title: 'Drycker', one: 'dryck', the: 'drycken',
+  items: () => D.drinks || [], byId: id => (D.drinks || []).find(x => x.id === id),
+  photoAction: 'drinkPhoto', photoDelete: 'drinkPhotoDelete', saveAction: 'drinkSave', deleteAction: 'drinkDelete',
+  scores: [['rating', 'Betyg']],
+  sorts: [['rating', 'Bäst'], ['recent', 'Senast druckit'], ['az', 'A–Ö']],
+  /* Läget sparas i telefonen, localStorage kokboken-dryck-lage. */
+  save(){ try { localStorage.setItem('kokboken-dryck-lage', JSON.stringify(this.st)); } catch (e) {} },
+  searchText: x => [x.name, x.producer, x.type, x.grapes, x.country, x.region, x.vintage, x.note].concat(reviewsOf(PARTS.drinks, x.id).map(v => v.comment)).join(' '),
+  passes(x){ const st = this.st; return (!st.fav || isPartFav(this, x)) && (!st.type || x.type === st.type); },
+  meta: (x, rv) => [[x.type, x.producer, x.vintage].filter(Boolean).join(' · '),
+    [scoreText(PARTS.drinks, rv), rv.length ? 'senast ' + dateText(lastVisit(rv), true) : '', canCount(x) && x.count ? x.count + ' hemma' : ''].filter(Boolean).join(' · '),
+    [x.vivino ? 'Vivino ' + fmt1(x.vivino) : '', x.sbPrice ? 'Systembolaget ' + x.sbPrice + ' kr' : ''].filter(Boolean).join(' · ')].filter(Boolean),
+  filterBar(all){
+    const st = this.st;
+    const sortChip = `<button class="chip" data-act="partSort" data-part="${this.key}" aria-pressed="${st.sort !== this.sorts[0][0]}">${esc((this.sorts.find(s => s[0] === st.sort) || this.sorts[0])[1])} ▾</button>`;
+    const nFav = all.filter(x => isPartFav(this, x)).length;
+    const favChip = nFav || st.fav ? `<button class="chip" data-act="partFav" data-part="${this.key}" aria-pressed="${!!st.fav}">${STAR} Favoriter <span class="muted">${nFav}</span></button>` : '';
+    const types = DRINK_TYPES.filter(t => t === st.type || all.some(x => x.type === t));
+    const typeRow = types.length > 1 || st.type ? `<div class="chips scroll" role="group" aria-label="Typ">${types.map(t => `<button class="chip" data-act="drinkType" data-v="${esc(t)}" aria-pressed="${st.type === t}">${esc(t)}</button>`).join('')}</div>` : '';
+    return `<div class="chips scroll">${sortChip}${favChip}</div>${typeRow}`;
+  },
+  view(v){ const w = this.st.view; return w === 'home' && v.canAdd ? 'home' : w === 'mix' ? 'mix' : 'drunk'; },
+  plus(v){ return this.view(v) !== 'mix'; },
+  head(v){
+    const w = this.view(v), nHome = v.canAdd ? v.all.filter(x => x.count > 0).length : 0;
+    const tabs = [['drunk', 'Druckit'], v.canAdd ? ['home', 'Hemma'] : null, ['mix', 'Drinkar']].filter(Boolean);
+    return `<h2 class="sec tabhead tight">${tabs.map(([k, l]) => `<button data-act="drinkView" data-v="${k}" aria-pressed="${w === k}">${l}${k === 'home' && nHome ? ` <span class="count">${nHome}</span>` : ''}</button>`).join('')}</h2>`;
+  },
+  body(v){
+    const w = this.view(v);
+    if (w === 'mix') return drinkMixes(v);
+    if (w === 'home') return drinkHome(this, v);
+    if (!v.all.length) return v.canAdd ? `<div class="empty firstbox"><strong>Här samlar ni drycken</strong><p>Lägg till vin, öl, cider, sprit och alkoholfritt som ni har druckit, och sätt betyg 1–5. Fotografera etiketten, så fyller AI i resten. Under Hemma håller ni koll på vad som finns hemma.</p>
+      <div class="row" style="justify-content:center"><button class="btn primary" data-act="partNew" data-part="${this.key}">Lägg till en dryck</button></div></div>` : `<div class="empty">${v.own ? 'Inga drycker ännu.' : 'Här finns inga drycker än.'}</div>`;
+    return partSearchList(this, v.all, 'Sök namn, producent, druva eller land');
+  },
+  metaRow: (x, rv) => `${x.type ? `<span>${esc(x.type)}</span>` : ''}${x.vintage ? `<span>${esc(x.vintage)}</span>` : ''}${x.price ? `<span>${x.price} kr</span>` : ''}${rv.some(v => v.favorite) ? `<span class="favmark">${STAR} Favorit</span>` : ''}`,
+  extra(x, edit){
+    /* Från nätet (Hämta från nätet, drinkWeb): Vivinos betyg och Systembolagets pris och nummer, ungefärliga. */
+    const viv = x.vivino ? `<a class="tag" href="${esc(x.vivinoUrl || VIVINO + encodeURIComponent([x.name, x.producer].filter(Boolean).join(' ')))}" target="_blank" rel="noopener">Vivino ${fmt1(x.vivino)}${x.vivinoCount ? ` (${x.vivinoCount.toLocaleString('sv-SE')})` : ''}</a>` : '';
+    const sb = x.sbNr || x.sbPrice ? `<a class="tag" href="${esc(sbLink(x))}" target="_blank" rel="noopener">Systembolaget${x.sbPrice ? ' ' + x.sbPrice + ' kr' : ''}${x.sbNr ? ' · nr ' + esc(x.sbNr) : ''}</a>` : '';
+    const btn = edit && D.ai ? `<button class="link" data-act="partExt" id="extBtn" style="font-size:.88rem">${x.ext ? 'Uppdatera från nätet' : 'Hämta från nätet'}</button>` : '';
+    const when = x.ext ? `<span class="muted" style="font-size:.82rem">${viv || sb ? 'hämtat ' + esc(dateText(x.ext, true)) : 'hittades inte på nätet'}</span>` : '';
+    const web = viv || sb || btn ? `<div class="extrow">${viv}${sb}${when}${btn}</div>` : '';
+    const rows = [['Producent', x.producer], ['Druvor', x.grapes], ['Land', drinkWhere(x)]].filter(r => r[1]);
+    const info = rows.length ? `<p class="drinkinfo">${rows.map(([l, t]) => `<span class="muted">${l}:</span> ${esc(t)}`).join('<br>')}</p>` : '';
+    return web + info + (canCount(x) ? `<div class="homecount"><span>Hemma</span>${countStepper(x)}</div>` : '');
+  },
+  links: () => '',
+  /* Systembolaget under ⋯, för alla. */
+  moreLinks: x => `<a class="btn" href="${esc(sbLink(x))}" target="_blank" rel="noopener">Systembolaget</a>`,
+  visitNew: 'Nytt omdöme', visitsTitle: 'Omdömen', commentHint: 'Hur smakade den? Vad drack ni den till?', savedText: 'Omdömet är sparat.',
+  starNote: 'En 5:a som sticker ut. Stjärnmärkta drycker visas med ' + STAR + ' och kommer först bland lika bra.',
+  noVisits: (x, edit) => edit ? 'Inga omdömen än. Tryck på Nytt omdöme när ni har druckit den.' : 'Inga omdömen än.'
+};
+PARTS.drinks.st = partState('dryck-lage', PARTS.drinks.sorts);
+/* − och ＋ för antalet hemma. Ändras direkt i appen, och servern får drinkCount. */
+const countStepper = x => `<span class="stepper" aria-label="Antal hemma"><button data-act="drinkCount" data-id="${esc(x.id)}" data-d="-1" aria-label="En mindre" ${x.count ? '' : 'disabled'}>−</button><span>${x.count} st</span><button data-act="drinkCount" data-id="${esc(x.id)}" data-d="1" aria-label="En till">＋</button></span>`;
+/* Hemma: det som finns i den egna kokboken. En dryck som tar slut står kvar i listan tills man lämnar den, så att ett feltryck går att ångra. */
+const drinkKeep = new Set();
+function drinkHome(part, v){
+  const list = v.all.filter(x => x.count > 0 || drinkKeep.has(x.id)).sort((a, b) => (a.type || 'ö').localeCompare(b.type || 'ö', 'sv') || a.name.localeCompare(b.name, 'sv'));
+  list.forEach(x => drinkKeep.add(x.id));
+  if (!list.length) return `<div class="empty">Inget hemma än. Tryck på ＋ och lägg till en flaska med antalet, eller öppna en dryck under Druckit och ändra antalet där.</div>`;
+  return `<ul class="index">${list.map(x => `<li class="homerow"><button class="entry" data-act="partOpen" data-part="${part.key}" data-id="${esc(x.id)}">${x.photos[0] ? `<img class="thumb" src="${photoUrl(x.photos[0], 160)}" alt="" loading="lazy">` : `<span class="thumb ${tint(x.name)}" aria-hidden="true">${esc(x.name.slice(0, 1))}</span>`}<span class="t">${esc(x.name)}</span><span class="m">${esc([x.type, x.producer, x.vintage].filter(Boolean).join(' · '))}</span></button>${countStepper(x)}</li>`).join('')}</ul>`;
+}
+/* Drinkar: recepten med kategorin Dryck (taggen Dryck eller Drink) i den valda kokboken. Ett tryck öppnar receptet som vanligt. */
+function drinkMixes(v){
+  const rs = D.recipes.filter(r => r.book === v.book && categoryOf(r) === 'Dryck').sort((a, b) => a.title.localeCompare(b.title, 'sv'));
+  if (!rs.length) return `<div class="empty">Inga drinkrecept än.${v.canAdd ? ' Lägg till ett recept under Recept och ge det taggen Drink eller Dryck, så syns det här.' : ''}</div>`;
+  return `<div class="rgrid">${rs.map(r => `<button class="rcard" data-act="open" data-id="${esc(r.id)}">${pic(r) ? `<img src="${photoUrl(pic(r), 400)}" alt="" loading="lazy">` : `<span class="ph ${tint(r.title)}" aria-hidden="true">${esc(r.title.slice(0, 1))}</span>`}${favMark(r, 'rstar')}<span class="t">${esc(r.title)}</span><span class="m">${esc([r.time && r.time + ' min', plainTags(r)[0]].filter(Boolean).join(' · '))}</span></button>`).join('')}</div>`;
+}
+function viewDrinks(){ return partView(PARTS.drinks); }
 
 function partBook(part){ const b = part.st.book; return b && D.books.some(x => x.id === b) ? b : me().book; }
 /* Flikarna Besökta och Vill testa finns bara i den egna kokboken och inte för läsare. */
 const partTTOn = part => partBook(part) === me().book && !isReader();
 function viewRestaurants(){ return partView(PARTS.restaurants); }
+/* Den gemensamma vyn: kokböckerna överst, rubriken (part.head), ＋ och innehållet (part.body). */
 function partView(part){
-  const st = part.st, book = partBook(part), own = book === me().book, canAdd = own && !isReader();
-  const all = part.items().filter(x => x.book === book), tt = canAdd && st.tt, nTT = canAdd ? all.filter(x => x.status === 'testa').length : 0;
+  const book = partBook(part), own = book === me().book, canAdd = own && !isReader();
+  const v = { book, own, canAdd, all: part.items().filter(x => x.book === book) };
   const books = D.books.slice().sort((a, b) => (b.id === me().book) - (a.id === me().book) || a.name.localeCompare(b.name, 'sv'));
   const bookRow = books.length > 1 ? `<div class="chips scroll" role="group" aria-label="Kokböcker">${books.map(b => `<button class="chip" data-act="partBook" data-part="${part.key}" data-id="${esc(b.id)}" aria-pressed="${b.id === book}">${esc(b.name)}</button>`).join('')}</div>` : '';
-  const title = canAdd ? `<h2 class="sec tabhead"><button data-act="partTT" data-part="${part.key}" data-v="0" aria-pressed="${!tt}">Besökta</button><button data-act="partTT" data-part="${part.key}" data-v="1" aria-pressed="${tt}">Vill testa${nTT ? ` <span class="count">${nTT}</span>` : ''}</button></h2>`
-    : `<h2 class="sec">${esc(own ? part.title : `${part.title} i ${bookLabel(book)}`)}</h2>`;
-  const head = `<div class="row phead">${title}<span class="spacer"></span>
-      ${canAdd ? `<button class="iconbtn primary" data-act="partNew" data-part="${part.key}" aria-label="Lägg till ${part.one}">＋</button>` : ''}</div>
+  const plus = canAdd && (!part.plus || part.plus(v));
+  const head = `<div class="row phead">${part.head(v)}<span class="spacer"></span>
+      ${plus ? `<button class="iconbtn primary" data-act="partNew" data-part="${part.key}" aria-label="Lägg till ${part.one}">＋</button>` : ''}</div>
     ${own ? '' : `<p class="lede" style="margin-bottom:12px">${isAdmin() ? 'Du kan ändra här eftersom du är admin.' : 'Här kan du läsa.'}</p>`}`;
-  if (tt && !nTT) return `${bookRow}${head}<div class="empty">Inga ställen att testa än. Tryck på ＋ och lägg till ett ställe ni vill äta på, gärna med AI: skriv bara namnet och staden.</div>`;
-  if (!all.length) return `${bookRow}${head}${canAdd ? `<div class="empty firstbox"><strong>Här samlar ni restaurangerna</strong><p>Lägg till ställen ni har ätit på och sätt betyg på smaken och mysigheten efter varje besök. Ställen ni vill testa kan ni också spara.</p>
-      <div class="row" style="justify-content:center"><button class="btn primary" data-act="partNew" data-part="${part.key}">Lägg till en restaurang</button></div></div>` : `<div class="empty">${own ? 'Inga restauranger ännu.' : 'Här finns inga restauranger än.'}</div>`}`;
-  return `${bookRow}${head}
-    <div class="toolbar" style="grid-template-columns:1fr"><input type="search" id="partSearch" data-part="${part.key}" placeholder="${tt ? 'Sök bland ställen att testa' : 'Sök namn, stad eller kommentar'}" value="${esc(st.q)}" aria-label="Sök ${esc(part.title.toLowerCase())}"></div>
+  return bookRow + head + part.body(v);
+}
+/* Sökrutan, filtren och listan. */
+function partSearchList(part, all, placeholder){
+  return `<div class="toolbar" style="grid-template-columns:1fr"><input type="search" id="partSearch" data-part="${part.key}" placeholder="${esc(placeholder)}" value="${esc(part.st.q)}" aria-label="Sök ${esc(part.title.toLowerCase())}"></div>
     ${part.filterBar(all)}
     <div id="partList">${partList(part)}</div>`;
 }
@@ -1995,21 +2125,16 @@ function partPage(part, id, c){
     return `<div class="visit"><div class="vdate">${esc(dateText(d))}</div>${vs.map(v => `<div class="vrev"><div class="vwho"><strong>${esc(v.who || 'Någon')}</strong><span class="muted">${esc(part.scores.map(([k, l]) => v[k] ? `${l} ${v[k]}` : '').filter(Boolean).join(' · '))}</span>${v.favorite ? `<span class="favmark">${STAR} Favorit</span>` : ''}${edit && (v.person === me().id || isAdmin()) ? `<button class="link" data-act="visitEdit" data-id="${esc(v.id)}">Ändra</button>` : ''}</div>${v.comment ? `<p>${esc(v.comment)}</p>` : ''}</div>`).join('')}
       ${edit && me().id && !mineHere ? `<button class="btn small" data-act="visitAdd" data-date="${esc(d)}">Lägg till mitt betyg</button>` : ''}</div>`;
   }).join('');
-  /* Betygen utifrån. Google kommer från Googles Places API (servern hämtar och förnyar det själv), guiderna (Michelin, White Guide, World of Mouth) från AI med webbsökning (Uppdatera guiderna). */
-  const google = x.google ? `<a class="tag" href="${esc(x.googleUrl || MAPS + encodeURIComponent([x.name, x.city].filter(Boolean).join(' ')))}" target="_blank" rel="noopener">Google ${fmt1(x.google)}${x.googleCount ? ` (${x.googleCount.toLocaleString('sv-SE')})` : ''}</a>` : '';
-  const guides = [x.michelin ? `<span class="tag">${esc(michelinText(x.michelin))}</span>` : '', x.white ? `<span class="tag">White Guide: ${esc(x.white)}</span>` : '',
-    x.wom ? `<a class="tag" href="${esc(x.wom)}" target="_blank" rel="noopener">World of Mouth</a>` : ''].join('');
-  const extBtn = edit && D.ai && part.guideFn ? `<button class="link" data-act="partExt" id="extBtn" style="font-size:.88rem">${x.ext ? 'Uppdatera guiderna' : 'Hämta guiderna'}</button>` : '';
-  const extNote = x.ext ? `<span class="muted" style="font-size:.82rem">${guides ? 'guiderna ' + esc(dateText(x.ext, true)) : 'inte med i guiderna'}</span>` : '';
-  const extRow = google || guides || extBtn ? `<div class="extrow">${google}${guides}${extNote}${extBtn}</div>` : '';
-  const more = edit && c.more ? `<div class="morepanel"><div class="moreitems"><button class="btn" data-act="partEdit">Redigera</button><button class="btn danger" data-act="partDelete">Ta bort</button></div></div>` : '';
+  /* ⋯: Redigera och Ta bort för den som får ändra, och länkar (Systembolaget för drycker) för alla. */
+  const links = part.moreLinks(x), dots = edit || links;
+  const more = dots && c.more ? `<div class="morepanel"><div class="moreitems">${links}${edit ? '<button class="btn" data-act="partEdit">Redigera</button><button class="btn danger" data-act="partDelete">Ta bort</button>' : ''}</div></div>` : '';
   return `${hero}<h2>${esc(x.name)}</h2>
     ${x.book !== me().book ? `<p class="muted" style="margin:0 0 4px;font-size:.9rem">Ur ${esc(bookLabel(x.book))}</p>` : ''}
-    <div class="meta-row">${x.cuisine ? `<span>${esc(x.cuisine)}</span>` : ''}${x.city ? `<span>${esc(x.city)}</span>` : ''}${x.price ? `<span>${PRICES[x.price]}</span>` : ''}${x.status === 'testa' ? '<span class="ttbadge">Vill testa</span>' : ''}${rv.some(v => v.favorite) ? `<span class="favmark">${STAR} Favorit</span>` : ''}</div>
-    ${extRow}${thumbs}${x.note ? `<p style="margin:0 0 14px;white-space:pre-line">${esc(x.note)}</p>` : ''}${box}
-    <div class="actions partacts">${edit ? '<button class="btn primary" data-act="visitNew">Nytt besök</button>' : ''}<a class="btn" href="${esc(MAPS + encodeURIComponent([x.name, x.city].filter(Boolean).join(' ')))}" target="_blank" rel="noopener">Visa på kartan</a><span class="spacer"></span>${edit ? `<button class="iconbtn dots" data-act="partMore" aria-expanded="${!!c.more}" aria-label="${c.more ? 'Stäng menyn' : 'Fler val: redigera, ta bort'}">${c.more ? '✕' : '⋯'}</button>` : ''}</div>${more}
-    <h3 class="hsec">Besök</h3>
-    ${visits || `<p class="muted" style="margin:0">${edit ? (x.status === 'testa' ? 'Ni har inte varit här än. Tryck på Nytt besök när ni har ätit här.' : 'Inga besök än. Tryck på Nytt besök när ni har ätit här.') : 'Inga besök än.'}</p>`}`;
+    <div class="meta-row">${part.metaRow(x, rv)}</div>
+    ${part.extra(x, edit)}${thumbs}${x.note ? `<p style="margin:0 0 14px;white-space:pre-line">${esc(x.note)}</p>` : ''}${box}
+    <div class="actions partacts">${edit ? `<button class="btn primary" data-act="visitNew">${part.visitNew}</button>` : ''}${part.links(x)}<span class="spacer"></span>${dots ? `<button class="iconbtn dots" data-act="partMore" aria-expanded="${!!c.more}" aria-label="${c.more ? 'Stäng menyn' : edit ? 'Fler val: redigera, ta bort' : 'Fler val'}">${c.more ? '✕' : '⋯'}</button>` : ''}</div>${more}
+    <h3 class="hsec">${part.visitsTitle}</h3>
+    ${visits || `<p class="muted" style="margin:0">${part.noVisits(x, edit)}</p>`}`;
 }
 
 /* Betygsknapparna 1–5. Den valda är fylld. Ett tryck till på samma tar bort betyget. */
@@ -2024,12 +2149,12 @@ function openVisit(part, pid, o){
   const date = own ? own.date : o.date || iso(new Date());
   const others = reviewsOf(part, pid).filter(v => v.date === date && v.person !== me().id).map(v => v.who).filter(Boolean);
   S.detail = null;
-  showDlg(`<h2>${own ? 'Ändra betyget' : o.date ? 'Mitt betyg' : 'Nytt besök'}</h2><p class="muted" style="margin:0 0 4px">${esc(x.name)}${others.length ? ` · ${esc(others.join(' och '))} har redan satt betyg` : ''}</p>
+  showDlg(`<h2>${own ? 'Ändra betyget' : o.date ? 'Mitt betyg' : part.visitNew}</h2><p class="muted" style="margin:0 0 4px">${esc(x.name)}${others.length ? ` · ${esc(others.join(' och '))} har redan satt betyg` : ''}</p>
     <label class="f" for="vDate">Datum</label><input type="date" id="vDate" value="${esc(date)}" max="${iso(new Date())}">
     ${part.scores.map(([k, l]) => `<label class="f">${l}</label>${rateButtons(k, l, c.scores[k])}`).join('')}
     <p class="muted" style="font-size:.85rem;margin:2px 0 0">1 = inte bra, 5 = toppen.</p>
-    <div id="starWrap" ${part.scores.some(([k]) => c.scores[k] === 5) ? '' : 'hidden'}><button type="button" class="starbtn" data-act="rateStar" aria-pressed="${c.star}">${STAR} Klar favorit</button><p class="muted" style="font-size:.85rem;margin:4px 0 0">En 5:a som sticker ut. Stjärnmärkta ställen visas med ${STAR} och kommer först bland lika bra.</p></div>
-    <label class="f" for="vComment">Kommentar <small>(valfritt)</small></label><textarea id="vComment" rows="3" placeholder="Vad åt ni? Vad var bäst?">${esc(own ? own.comment : '')}</textarea>
+    <div id="starWrap" ${part.scores.some(([k]) => c.scores[k] === 5) ? '' : 'hidden'}><button type="button" class="starbtn" data-act="rateStar" aria-pressed="${c.star}">${STAR} Klar favorit</button><p class="muted" style="font-size:.85rem;margin:4px 0 0">${esc(part.starNote)}</p></div>
+    <label class="f" for="vComment">Kommentar <small>(valfritt)</small></label><textarea id="vComment" rows="3" placeholder="${esc(part.commentHint)}">${esc(own ? own.comment : '')}</textarea>
     <p class="muted" style="font-size:.85rem;margin:8px 0 0">Betyget sparas som ditt${me().name ? ` (${esc(me().name)})` : ''}. De andra i kokboken sätter sina egna.</p>
     <div class="stickybar"><button class="btn primary" data-act="visitSave">Spara</button><button class="btn" data-act="partBack">Avbryt</button><span class="spacer"></span>${own ? '<button class="btn danger" data-act="visitDelete">Ta bort</button>' : ''}</div>`, c);
   $('#dlgBody').scrollTop = 0;
@@ -2044,12 +2169,13 @@ function saveVisit(){
   /* Direkt på sidan. Serverns svar (hela datan) ersätter det sedan. Samma person och dag blir ett omdöme, som hos servern. */
   D.reviews = (D.reviews || []).filter(r => r.id !== id && !(!c.id && r.kind === v.kind && r.postId === v.postId && r.person === v.person && r.date === date)).concat([v]);
   if (x.status === 'testa') x.status = '';
-  render(); openPart(part, x.id); toast('Besöket är sparat.');
+  render(); openPart(part, x.id); toast(part.savedText);
   call('reviewSave', { id, kind: v.kind, postId: v.postId, date, taste: v.taste, cozy: v.cozy, rating: v.rating, comment, star: v.favorite }).catch(() => {});
 }
 
 /* Lägga till och redigera. Nya sparas först hos servern, så att bilder kan läggas till direkt efteråt. */
 function openPartEditor(part, x){
+  if (part.key === 'drinks') return openDrinkEditor(part, x);
   x = x || { name: '', city: '', price: 0, status: part.st.tt && partTTOn(part) ? 'testa' : '', note: '', photos: [] };
   S.detail = null;
   const cities = [...new Set(part.items().filter(r => r.book === me().book).map(r => r.city.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv'));
@@ -2129,6 +2255,104 @@ async function savePartEditor(btn){
   part.st.tt = p.status === 'testa'; part.st.price = 0; part.st.city = ''; part.st.kok = ''; part.st.q = ''; part.save();
   render(); openPart(part, p.id); toast(`${name} är sparad.`);
   if (photo) call(part.photoAction, { id: p.id, dataUrl: photo }).catch(() => toast('Restaurangen är sparad, men bilden kom inte med. Lägg till den igen.'));
+}
+
+/* Ny dryck och Redigera: fotografera etiketten (AI läser av den) eller fyll i för hand. Antalet hemma finns bara i den egna kokboken. */
+function openDrinkEditor(part, x){
+  const isNew = !x;
+  x = x || { name: '', producer: '', type: '', grapes: '', country: '', region: '', vintage: '', price: 0, count: part.st.view === 'home' ? 1 : 0, note: '', photos: [], book: me().book };
+  S.detail = null;
+  const own = x.book === me().book && !isReader();
+  const used = k => [...new Set(part.items().filter(r => r.book === me().book).map(r => String(r[k] || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv'));
+  const list = (id, k) => `<datalist id="${id}">${used(k).map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
+  const ai = isNew && D.ai ? `<div class="card" style="margin:8px 0 4px;padding:12px 14px">
+      <button type="button" class="btn primary" data-act="partAiPhoto" id="pAiPhotoBtn" style="width:100%">Fotografera etiketten</button>
+      <div id="pAiInfo" class="muted" style="font-size:.9rem;margin-top:6px">AI läser av etiketten och fyller i resten. Eller fyll i själv.</div></div>` : '';
+  showDlg(`<h2>${isNew ? 'Ny dryck' : 'Redigera drycken'}</h2>${ai}
+    <label class="f" for="pName">Namn</label><input type="text" id="pName" autocomplete="off" value="${esc(x.name)}">
+    <label class="f">Typ</label><div class="chips" role="group" aria-label="Typ">${DRINK_TYPES.map(t => `<button type="button" class="chip" data-act="drinkTypePick" data-v="${esc(t)}" aria-pressed="${x.type === t}">${esc(t)}</button>`).join('')}</div>
+    <label class="f" for="dProducer">Producent <small>(valfritt)</small></label><input type="text" id="dProducer" list="dProducerList" autocomplete="off" value="${esc(x.producer)}">${list('dProducerList', 'producer')}
+    <label class="f" for="dGrapes">Druvor <small>(valfritt)</small></label><input type="text" id="dGrapes" autocomplete="off" placeholder="T.ex. Pinot noir" value="${esc(x.grapes)}">
+    <label class="f" for="dCountry">Land</label><input type="text" id="dCountry" list="dCountryList" autocomplete="off" value="${esc(x.country)}">${list('dCountryList', 'country')}
+    <label class="f" for="dRegion">Region <small>(valfritt)</small></label><input type="text" id="dRegion" list="dRegionList" autocomplete="off" value="${esc(x.region)}">${list('dRegionList', 'region')}
+    <label class="f" for="dVintage">Årgång <small>(valfritt)</small></label><input type="text" id="dVintage" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="T.ex. 2021" value="${esc(x.vintage)}">
+    <label class="f" for="dPrice">Pris i kr <small>(valfritt)</small></label><input type="text" id="dPrice" inputmode="numeric" autocomplete="off" value="${x.price ? x.price : ''}">
+    ${own ? `<label class="f">Hemma</label><span class="stepper" aria-label="Antal hemma"><button type="button" data-act="drinkFormCount" data-d="-1" aria-label="En mindre">−</button><span id="dCount">${x.count || 0} st</span><button type="button" data-act="drinkFormCount" data-d="1" aria-label="En till">＋</button></span>` : ''}
+    <label class="f" for="pNote">Anteckning <small>(valfritt)</small></label><textarea id="pNote" rows="3">${esc(x.note)}</textarea>
+    ${x.id && x.photos.length ? `<label class="f">Bilder</label><div class="photoedit">${x.photos.map(p => `<figure><img src="${photoUrl(p, 240)}" alt=""><figcaption><span></span><button type="button" class="link" style="color:var(--lingon)" data-act="partDelPhoto" data-p="${esc(p)}">Ta bort</button></figcaption></figure>`).join('')}</div>` : ''}
+    <div class="stickybar"><button class="btn primary" data-act="drinkSaveForm">Spara</button><button class="btn" data-act="${x.id ? 'partBack' : 'close'}">Avbryt</button></div>`, { placeForm: true, part: part.key, pid: x.id || '', type: x.type || '', count: x.count || 0, own });
+  $('#dlgBody').scrollTop = 0;
+  if (isNew && !ai) setTimeout(() => $('#pName') && $('#pName').focus(), 50);
+}
+/* Hämta från nätet (dryckens sida): AI letar upp Vivinos betyg och Systembolagets pris och nummer med webbsökning och sparar dem.
+ * Druvor, land och region fylls bara i om de saknas. Antalet hemma skickas inte med, så det ändras inte. */
+async function drinkExt(){
+  const c = dlgCtx, part = PARTS.drinks, x = part.byId(c.pid); if (!x) return;
+  const b = $('#extBtn'); if (b) { b.disabled = true; b.textContent = 'Letar på nätet …'; }
+  let r;
+  try { r = await serverRun('drinkWeb', [x.name, x.producer, x.vintage, x.type].filter(Boolean).join(', ')); }
+  catch (e) { toast(String(e && e.message || 'Det gick inte att hämta från nätet.')); if (b) { b.disabled = false; b.textContent = x.ext ? 'Uppdatera från nätet' : 'Hämta från nätet'; } return; }
+  const ext = { vivino: r.vivino || 0, vivinoCount: r.vivinoCount || 0, vivinoUrl: r.vivinoUrl || '', sbNr: r.sbNr || '', sbPrice: r.sbPrice || 0, sbUrl: r.sbUrl || '' };
+  const p = { id: x.id, name: x.name, type: x.type, producer: x.producer, grapes: x.grapes || r.grapes || '', country: x.country || r.country || '', region: x.region || r.region || '',
+    vintage: x.vintage, price: x.price, note: x.note, ext };
+  Object.assign(x, { grapes: p.grapes, country: p.country, region: p.region }, ext, { ext: iso(new Date()) });
+  if (dlgCtx === c) drawPart();
+  toast(ext.vivino || ext.sbNr || ext.sbPrice ? 'Uppgifterna från nätet är hämtade.' : 'Hittade inte drycken på Vivino eller Systembolaget.');
+  call(part.saveAction, p).catch(() => {});
+}
+/* Fotografera etiketten: AI läser av den och fyller i fälten. Fotot blir dryckens bild om rutan är ikryssad. */
+async function drinkAi(dataUrl){
+  const c = dlgCtx, btn = $('#pAiPhotoBtn'), info = $('#pAiInfo');
+  if (!info) return;
+  if (btn) btn.disabled = true; info.textContent = 'Läser etiketten …';
+  try {
+    const r = await serverRun('drinkFromPhoto', dataUrl);
+    if (dlgCtx !== c || !$('#pName')) return;
+    [['#pName', r.name], ['#dProducer', r.producer], ['#dGrapes', r.grapes], ['#dCountry', r.country], ['#dRegion', r.region], ['#dVintage', r.vintage]].forEach(([id, v]) => { if (v) $(id).value = v; });
+    if (r.type) { c.type = r.type; document.querySelectorAll('#dlgBody [data-act=drinkTypePick]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === c.type)); }
+    c.aiPhoto = dataUrl;
+    info.innerHTML = 'Klart. Kontrollera och tryck på Spara. <label class="toggle" style="margin:8px 0 0"><input type="checkbox" id="pAiKeep" checked> Spara fotot som bild på drycken</label>';
+  } catch (e) { if (dlgCtx === c) info.textContent = String(e && e.message || 'Det gick inte. Fyll i själv eller försök igen.'); }
+  finally { if (btn) btn.disabled = false; }
+}
+async function saveDrinkEditor(btn){
+  const c = dlgCtx, part = PARTS.drinks, name = $('#pName').value.trim(), val = id => $(id).value.trim();
+  if (!name) { toast('Skriv ett namn först.'); $('#pName').focus(); return; }
+  const old = c.pid && part.byId(c.pid);
+  const p = { id: c.pid || uid(name), name, type: c.type || '', producer: val('#dProducer'), grapes: val('#dGrapes'), country: val('#dCountry'), region: val('#dRegion'),
+    vintage: /^\d{4}$/.test(val('#dVintage')) ? val('#dVintage') : '', price: Math.round(Number(val('#dPrice').replace(/[^0-9,.]/g, '').replace(',', '.'))) || 0, note: val('#pNote') };
+  if (c.own) p.count = c.count || 0;
+  if (old) { Object.assign(old, p); render(); openPart(part, p.id); toast('Ändringarna är sparade.'); call(part.saveAction, p).catch(() => {}); return; }
+  btn.disabled = true; btn.textContent = 'Sparar …';
+  try { await call(part.saveAction, p); } catch (e) { btn.disabled = false; btn.textContent = 'Spara'; return; }
+  const photo = c.aiPhoto && $('#pAiKeep') && $('#pAiKeep').checked ? c.aiPhoto : '';
+  if (!part.byId(p.id)) D.drinks = part.items().concat([Object.assign({ photos: [], book: me().book, count: 0 }, p)]);
+  part.st.type = ''; part.st.q = ''; part.st.fav = false; if (part.st.view === 'mix') part.st.view = ''; part.save();
+  render(); openPart(part, p.id); toast(`${name} är sparad.`);
+  if (photo) call(part.photoAction, { id: p.id, dataUrl: photo }).catch(() => toast('Drycken är sparad, men bilden kom inte med. Lägg till den igen.'));
+}
+
+/* Dryck till det här (⋯ i receptet, inte läsare): ett kort svar från AI utifrån receptet, det som finns hemma och det ni har gillat.
+ * Svaret sparas i telefonen per recept (localStorage kokboken-dryck) och görs om när receptet eller Hemma har ändrats. */
+function pairSig(r){ return [r.title, r.ingredients.join('|'), (D.drinks || []).filter(x => x.book === me().book && x.count > 0).map(x => x.id + ':' + x.count).sort().join(',')].join('#'); }
+function pairStore(){ let s = null; try { s = JSON.parse(localStorage.getItem('kokboken-dryck') || 'null'); } catch (e) {} return s && typeof s === 'object' ? s : {}; }
+const pairHtml = t => String(t).split('\n').map(l => l.replace(/\*\*/g, '').replace(/^[-•*]\s*/, '').trim()).filter(Boolean).slice(0, 6)
+  .map(l => { const m = l.match(/^([^:]{2,20}):\s*(.+)$/); return `<p class="pairline">${m ? `<strong>${esc(m[1])}:</strong> ${esc(m[2])}` : esc(l)}</p>`; }).join('');
+async function openPairing(id, again){
+  const r = byId(id); if (!r) return;
+  S.detail = null;
+  const ctx = { pairing: id }, sig = pairSig(r), hit = !again && pairStore()[id] && pairStore()[id].sig === sig ? pairStore()[id].text : '';
+  const page = (body, done) => showDlg(`<h2>Dryck till det här</h2><p class="muted" style="margin:0 0 12px">${esc(r.title)}</p>${body}
+    <div class="stickybar"><button class="btn primary" data-act="open" data-id="${esc(id)}">Tillbaka till receptet</button>${done ? `<button class="btn" data-act="pairAgain" data-id="${esc(id)}">Fråga igen</button>` : ''}</div>`, ctx);
+  if (hit) { page(pairHtml(hit), true); return; }
+  page('<p class="muted">Letar fram något som passar …</p>', false);
+  try {
+    const t = await serverRun('drinkPairing', id);
+    const s = pairStore(); s[id] = { sig, text: t, d: Date.now() };
+    const keep = Object.keys(s).sort((a, b) => (s[b].d || 0) - (s[a].d || 0)).slice(0, 30);
+    try { localStorage.setItem('kokboken-dryck', JSON.stringify(Object.fromEntries(keep.map(k => [k, s[k]])))); } catch (e) {}
+    if (dlgCtx === ctx) page(pairHtml(t), true);
+  } catch (e) { if (dlgCtx === ctx) page(`<p>${esc(String(e && e.message || 'Det gick inte. Försök igen.'))}</p>`, true); }
 }
 
 /* ================= Matlagningsläge ================= */
@@ -2330,7 +2554,7 @@ function openShareBook(fresh){
     <input type="text" id="invName" placeholder="Namn" autocomplete="off">
     <label class="f" for="invRole">Vad ska personen kunna göra?</label>
     <select id="invRole"><option value="medlem">Kan ändra allt (t.ex. partner)</option><option value="läsare" selected>Kan bara läsa recepten (t.ex. vänner)</option></select>
-    <p class="muted" style="font-size:.87rem;margin:6px 0 0">Kan ändra: recept, Att testa och restauranger. Kan bara läsa: ser recepten och restaurangerna, inget annat.</p>
+    <p class="muted" style="font-size:.87rem;margin:6px 0 0">Kan ändra: recept, Att testa, restauranger och dryck. Kan bara läsa: ser recepten, restaurangerna och drycken, inget annat.</p>
     <div class="row" style="margin-top:12px"><button class="btn primary" data-act="invite">Bjud in</button></div>
     <p class="muted" style="font-size:.87rem;margin:10px 0 0">Ska någon tas bort eller få en ny länk? Säg till Victor eller Lovisa.</p>`, { share: true });
 }
@@ -2419,7 +2643,7 @@ $('#bookPhotoInput').addEventListener('change', async e => {
 });
 $('#recipePhotoInput').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; photoToRecipe(f); });
 $('#coverInput').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; saveCover(f); });
-$('#placePhotoInput').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; let d; try { d = await resizeImage(f, 1200, 0.8); } catch (err) { toast('Bilden kunde inte läsas.'); return; } partAi(d); });
+$('#placePhotoInput').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; let d; try { d = await resizeImage(f, 1200, 0.8); } catch (err) { toast('Bilden kunde inte läsas.'); return; } if (dlgCtx.part === 'drinks') drinkAi(d); else partAi(d); });
 $('#shelfPhotoInput').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; shelfPhotos(f); });
 /* Flera bilder kan väljas på en gång. De laddas upp en i taget. */
 $('#photoInput').addEventListener('change', async e => {
@@ -2490,7 +2714,7 @@ document.addEventListener('keydown', e => { if (!viewer.open) return; if (e.key 
 /* ================= Händelser ================= */
 const A = {
   reload: () => { $('#main').innerHTML = '<div class="loading">Hämtar kokboken …</div>'; load(); },
-  tab: el => { closeDlg(); S.tab = el.dataset.tab; render(); window.scrollTo(0, 0); },
+  tab: el => { closeDlg(); S.tab = el.dataset.tab; drinkKeep.clear(); render(); window.scrollTo(0, 0); },
   menu: () => openMenu(),
   addMenu: () => openAddMenu(),
   fromUrl: () => { openEditor(null, {}); setTimeout(() => $('#eUrl') && $('#eUrl').focus(), 50); },
@@ -2631,7 +2855,7 @@ const A = {
   renameBook: el => openBookName(D.books.find(b => b.id === el.dataset.id)),
   saveBook: el => { const name = $('#bkName').value.trim(); if (!name) { $('#bkName').focus(); return; } const id = el.dataset.id; closeDlg(); call(id ? 'bookRename' : 'bookAdd', id ? { id, name } : { name }).then(() => toast(id ? 'Namnet är ändrat.' : `Kokboken ${name} är skapad.`)); },
   /* Restauranger (PARTS) */
-  partBook: el => { const part = PARTS[el.dataset.part], st = part.st; st.book = el.dataset.id === me().book ? '' : el.dataset.id; st.city = ''; st.kok = ''; st.price = 0; st.tt = false; st.q = ''; part.save(); render(); },
+  partBook: el => { const part = PARTS[el.dataset.part], st = part.st; st.book = el.dataset.id === me().book ? '' : el.dataset.id; st.city = ''; st.kok = ''; st.type = ''; st.price = 0; st.tt = false; st.q = ''; part.save(); render(); },
   partTT: el => { const part = PARTS[el.dataset.part]; part.st.tt = el.dataset.v === '1'; part.st.city = ''; part.st.kok = ''; part.st.price = 0; part.save(); render(); },
   partPrice: el => { const part = PARTS[el.dataset.part], n = Number(el.dataset.v); part.st.price = part.st.price === n ? 0 : n; part.save(); render(); },
   partKok: el => { const part = PARTS[el.dataset.part], v = el.dataset.v; part.st.kok = norm(part.st.kok) === norm(v) ? '' : v; part.save(); render(); },
@@ -2662,8 +2886,18 @@ const A = {
     const five = Object.values(c.scores).includes(5), w = $('#starWrap'); if (w) w.hidden = !five; if (!five) { c.star = false; const b = $('#starWrap .starbtn'); if (b) b.setAttribute('aria-pressed', 'false'); } },
   rateStar: el => { dlgCtx.star = !dlgCtx.star; el.setAttribute('aria-pressed', dlgCtx.star); },
   partFav: el => { const part = PARTS[el.dataset.part]; part.st.fav = !part.st.fav; part.save(); render(); },
-  partExt: () => partExt(),
+  partExt: () => dlgCtx.part === 'drinks' ? drinkExt() : partExt(),
   visitSave: () => saveVisit(),
+  /* Dryck */
+  drinkView: el => { const part = PARTS.drinks; part.st.view = el.dataset.v === 'drunk' ? '' : el.dataset.v; drinkKeep.clear(); part.save(); render(); },
+  drinkType: el => { const part = PARTS.drinks, v = el.dataset.v; part.st.type = part.st.type === v ? '' : v; part.save(); render(); },
+  drinkTypePick: el => { const v = el.dataset.v; dlgCtx.type = dlgCtx.type === v ? '' : v; el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === dlgCtx.type)); },
+  drinkFormCount: el => { const c = dlgCtx; c.count = Math.max(0, (c.count || 0) + Number(el.dataset.d)); $('#dCount').textContent = c.count + ' st'; },
+  drinkSaveForm: el => saveDrinkEditor(el),
+  drinkCount: el => { const x = PARTS.drinks.byId(el.dataset.id), d = Number(el.dataset.d); if (!x || !canCount(x) || x.count + d < 0) return;
+    x.count += d; drinkKeep.add(x.id); render(); if (dlgCtx.place && dlg.open) drawPart(); call('drinkCount', { id: x.id, delta: d }).catch(() => {}); },
+  pairing: () => openPairing(S.detail.id),
+  pairAgain: el => openPairing(el.dataset.id, true),
   visitDelete: () => { const c = dlgCtx, part = PARTS[c.part]; ask('Ta bort ditt betyg på besöket?', 'Ta bort', () => { D.reviews = (D.reviews || []).filter(v => v.id !== c.id); render(); openPart(part, c.pid); toast('Betyget är borttaget.'); call('reviewDelete', { id: c.id }).catch(() => {}); }); },
   confirmNo: () => { $('#confirm').close(); confirmFn = null; },
   confirmYes: () => { $('#confirm').close(); const f = confirmFn; confirmFn = null; f && f(); }
