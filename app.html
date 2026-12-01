@@ -131,7 +131,7 @@ nav.tabs .badge{position:absolute;top:-5px;right:-11px;background:var(--lingon);
 .link{background:none;border:0;padding:4px 0;color:var(--enamel);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .spacer{flex:1}
-input[type=search],input[type=text],input[type=number],select,textarea{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+input[type=search],input[type=text],input[type=number],input[type=date],select,textarea{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
 textarea{min-height:110px;resize:vertical;line-height:1.45}
 label.f{display:block;font-weight:600;font-size:.9rem;margin:14px 0 5px}
 label.f small{font-weight:400;color:var(--muted)}
@@ -258,6 +258,30 @@ li.v-add::marker{color:var(--dill)}
 .photoedit figure{margin:0;width:110px}
 .photoedit img{width:110px;height:82px;object-fit:cover;border-radius:8px;display:block}
 .photoedit figcaption{display:flex;justify-content:space-between;font-size:.8rem}
+/* Restauranger: snitten, betygsknapparna 1–5 och besöken per datum */
+.scorebox{display:flex;gap:10px;margin:0 0 14px}
+.scorebox .sc{flex:1;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.scorebox .n{display:block;font-family:var(--serif);font-size:1.8rem;line-height:1.1;color:var(--enamel)}
+.scorebox .l{color:var(--muted);font-size:.85rem;font-weight:600}
+.scpeople{color:var(--muted);font-size:.9rem;margin:-4px 0 14px}
+.rate{display:flex;gap:8px;margin:2px 0 4px}
+.rate button{flex:1;min-height:52px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-weight:700;font-size:1.2rem;cursor:pointer}
+.rate button[aria-pressed="true"]{background:var(--enamel);border-color:var(--enamel);color:var(--on-enamel)}
+.visit{border-top:1px solid var(--line);padding:12px 0}
+.visit .vdate{font-weight:700;margin-bottom:6px}
+.vrev{margin:0 0 8px}
+.vwho{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.vwho .link{margin-left:auto;font-size:.88rem}
+.vrev p{margin:2px 0 0;white-space:pre-line}
+a.btn{text-decoration:none;color:var(--ink)}
+.extrow{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:-4px 0 14px}
+.extrow .tag{margin:0}
+a.tag{text-decoration:none;color:inherit}
+.favmark{color:var(--lingon);font-weight:700;font-size:.9rem}
+.starbtn{margin-top:10px;min-height:46px;padding:8px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-weight:700;font-size:1rem;cursor:pointer}
+.starbtn[aria-pressed="true"]{background:var(--lingon);border-color:var(--lingon);color:var(--on-enamel)}
+.actions.partacts{flex-wrap:nowrap}
+.actions.partacts .btn.primary{min-width:0}
 .stickybar{z-index:3;position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom,0px));background:var(--surface);padding:12px 0 4px;margin-top:18px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
 .morepanel{margin:-8px 0 18px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 
@@ -340,8 +364,8 @@ section.block{margin-top:34px}
 .qbtn,.menulist button{border-radius:14px}
 .rcard img,.rcard .ph{border-radius:14px;box-shadow:var(--shadow)}
 .entry .thumb{border-radius:12px}
-.btn,.chip,input[type=search],input[type=text],input[type=number],select,textarea{border-color:var(--line)}
-input[type=search],input[type=text],input[type=number],select,textarea{background:var(--surface);border-radius:12px}
+.btn,.chip,input[type=search],input[type=text],input[type=number],input[type=date],select,textarea{border-color:var(--line)}
+input[type=search],input[type=text],input[type=number],input[type=date],select,textarea{background:var(--surface);border-radius:12px}
 .chip[aria-pressed="true"],.chip.on{background-color:var(--enamel);border-color:var(--enamel);color:var(--on-enamel)}
 .avatar{background:var(--enamel);color:var(--on-enamel)}
 .htitle{letter-spacing:-.01em}
@@ -479,6 +503,7 @@ button.heroface .addpic{position:absolute;inset:auto 0 0 0;background:rgba(0,0,0
 <input type="file" id="bookPhotoInput" accept="image/*" class="sr" tabindex="-1">
 <input type="file" id="shelfPhotoInput" accept="image/*" multiple class="sr" tabindex="-1">
 <input type="file" id="coverInput" accept="image/*" class="sr" tabindex="-1">
+<input type="file" id="placePhotoInput" accept="image/*" class="sr" tabindex="-1">
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <!-- Välkomstbilden (Victor och Lovisa) ligger här i HTML och inte i skripten, så att Googles rensning av dubbla snedstreck inte rör den. -->
 
@@ -575,7 +600,7 @@ function pushPrefs(){
     try { google.script.run.withFailureHandler(() => {}).withSuccessHandler(() => { prefSent = j; }).savePrefs(j, KEY); } catch (e) {}
   }, 1500);
 }
-let D = { me: null, books: [], people: [], recipes: [], totest: [], season: [] };
+let D = { me: null, books: [], people: [], recipes: [], totest: [], season: [], restaurants: [], reviews: [] };
 let loaded = false, pending = 0, lastLoad = 0;
 const byId = id => D.recipes.find(r => r.id === id);
 
@@ -849,17 +874,20 @@ const ICONS = {
   recipes: '<svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>',
   ideas: '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg>',
   season: '<svg viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15z"/><path d="M5 19l7-7"/></svg>',
+  restaurants: '<svg viewBox="0 0 24 24"><path d="M6 3v6a2 2 0 0 0 4 0V3"/><path d="M8 11v10"/><path d="M17 21V3c-2 1.5-3 4.5-3 7.5 0 2 1 3.5 3 3.5"/></svg>',
   people: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>'
 };
 /* Säsong är inte längre en egen flik (Victor, nov 2026): I säsong är ett filter i Recept, och vad som är i säsong visas i openSeasonInfo. Veckan och Handla togs bort i nov 2026 (Smakboken, fas 0). */
-const TABS = [['home','Hem'],['recipes','Recept']];
+const TABS = [['home','Hem'],['recipes','Recept'],['restaurants','Restauranger']];
+/* Läsare ser Hem, Recept och Restauranger. */
+const READER_TABS = ['home', 'recipes', 'restaurants'];
 /* Flikar man har valt bort under Anpassa menyn, sparat i telefonen. Hem och Recept finns alltid. Är listan tom syns inte Anpassa menyn. */
-const OPTIONAL_TABS = [];
+const OPTIONAL_TABS = ['restaurants'];
 function hiddenTabs(){ let h = []; try { h = JSON.parse(prefGet('kokboken-flikar') || '[]'); } catch (e) {} return Array.isArray(h) ? h.filter(k => OPTIONAL_TABS.includes(k)) : []; }
 const tabOn = k => !hiddenTabs().includes(k);
 function openTabPrefs(){
   S.detail = null;
-  const names = {};
+  const names = { restaurants: 'Restauranger' };
   const opts = OPTIONAL_TABS.filter(() => !isReader());
   showDlg(`<h2>Anpassa menyn</h2>
     <p class="muted" style="margin:0 0 10px">Välj vilka flikar som ska synas längst ner. Hem och Recept finns alltid. Valet sparas i den här telefonen, och inget försvinner ur kokboken.</p>
@@ -870,14 +898,14 @@ function openTabPrefs(){
 function render(){
   if (loaded && T.render == null) { T.render = performance.now(); setTimeout(drawTiming, 0); }
   if (locked) return;
-  /* Läsare ser Hem och Recept. Personer nås via knappen med initialen på Hem (bara admin). */
-  const tabs = (isReader() ? TABS.filter(([k]) => k === 'home' || k === 'recipes') : TABS).filter(([k]) => tabOn(k));
+  /* Personer nås via knappen med initialen på Hem (bara admin). */
+  const tabs = (isReader() ? TABS.filter(([k]) => READER_TABS.includes(k)) : TABS).filter(([k]) => tabOn(k));
   if (loaded && !tabs.some(([k]) => k === S.tab) && !(S.tab === 'people' && isAdmin())) S.tab = 'home';
   $('#tabs').style.gridTemplateColumns = `repeat(${tabs.length},1fr)`;
   $('#tabs').innerHTML = tabs.map(([k, l]) => `<button data-act="tab" data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ''}><span class="ic">${ICONS[k]}</span><span>${l}</span></button>`).join('');
   if (!loaded) return;
   const scrollY = window.scrollY;
-  $('#main').innerHTML = ({ home: viewHome, recipes: viewRecipes, people: viewPeople })[S.tab]();
+  $('#main').innerHTML = ({ home: viewHome, recipes: viewRecipes, restaurants: viewRestaurants, people: viewPeople })[S.tab]();
   window.scrollTo(0, scrollY);
   saveState();
 }
@@ -1322,6 +1350,7 @@ function openHelp(){
     ${sec('Favoriter', 'Hjärtat ' + HEART + ' visar de recept ni tycker allra bäst om. Med knappen Favoriter i Recept ser du bara dem.' + (reader ? '' : ' Tryck på hjärtat bredvid Laga nu i ett recept för att göra det till favorit, och en gång till för att ta bort det.'))}
     ${sec('Laga nu', 'Stor text och avbockning, och under varje steg står ingredienserna som behövs. Står det en tid i steget kan du starta en timer. Skärmen hålls tänd.' + (reader ? ' Med Ingredienser skickar du det du behöver köpa som sms eller kopierar det.' : ' Under ⋯ i ett recept skickar Dela ingredienserna det du behöver köpa som sms, eller kopierar det.'))}
     ${reader ? '' : sec('Att testa', 'Recept eller idéer ni vill prova. De visas för sig och flyttas till Recept när ni har lagat dem och tryckt Klart, vi har lagat den.')}
+    ${sec('Restauranger', reader ? 'Här ser du kokbokens restauranger med betyg för smak och mysighet och varje besök. Visa på kartan öppnar kartan.' : 'Lägg till ställen med ＋. Skriv namnet och staden, klistra in en länk eller fotografera skylten, så fyller AI i resten. Efter varje besök sätter var och en betyg 1–5 för smak och mysighet, och snitten räknas fram. En 5:a som sticker ut kan du stjärnmärka som klar favorit. På restaurangens sida syns Googles betyg och, med Uppdatera guiderna, Michelin, White Guide och World of Mouth. Har någon redan lagt in besöket trycker du Lägg till mitt betyg. Under Vill testa sparar ni ställen ni inte har varit på än, och dem ser bara ni. De flyttas till Besökta vid första besöket. Bilder lägger du till på restaurangens sida.')}
     ${reader ? '' : sec('I bokhyllan', 'Har ni kokböcker hemma kan ni fotografera registret, så hamnar bokens recept i appen med sidnummer. När ni lagar ett kan ni fotografera sidan, så blir det ett riktigt recept.')}
     ${D.ai ? sec('Fråga kocken', 'Bolla idéer, fråga om ersättningar eller vad ni kan laga med det ni har. Kocken känner till kokbokens recept och säsongen.' + (reader ? '' : ' Under din initial, Kockens stil, berättar ni vad ni gillar, så svarar kocken på ert sätt.')) : ''}
     ${sec('Hem', 'Ett förslag till i kväll. Nytt förslag ger ett annat, Snabba rätter visar det som går på högst ' + QUICK_MIN + ' minuter och under Har hemma skriver du vad ni har.' + (reader ? '' : ' Att testa och I bokhyllan tar med de recepten, och Anpassa väljer vilka andra kokböcker förslagen får komma från.') + ' Solen eller månen uppe till höger byter mellan ljust och mörkt läge.')}
@@ -1837,6 +1866,271 @@ function parseImport(t){
   throw new Error('okänt format');
 }
 
+/* ================= Restauranger (fas 1) =================
+ * Byggstenarna (listan med sökning, filter och sortering, sidan med bilder och besök, betygsknapparna, snitten och bildflödet)
+ * styrs av en inställning per del i PARTS, så att Dryck kan använda dem. Andra kokböcker och läsare ser men ändrar inget. */
+/* Prisnivå 1–3. Äldre rader med 4 visas som €€€ (servern ger högst 3). */
+const PRICES = ['', '€', '€€', '€€€'];
+const MICHELIN = [['', 'Ingen'], ['bib', 'Bib Gourmand'], ['1', '1 stjärna'], ['2', '2 stjärnor'], ['3', '3 stjärnor']];
+const michelinText = m => m === 'bib' ? 'Bib Gourmand' : m ? `${m} Michelinstjärn${m === '1' ? 'a' : 'or'}` : '';
+/* Klar favorit: någon har stjärnmärkt en 5:a. */
+const STAR = '★';
+const isPartFav = (part, x) => reviewsOf(part, x.id).some(v => v.favorite);
+const MAPS = 'https:' + '/' + '/www.google.com/maps/search/?api=1&query=';
+const fmt1 = n => (Math.round(n * 10) / 10).toFixed(1).replace('.', ',');
+function avgOf(list, k){ const v = list.map(x => Number(x[k]) || 0).filter(Boolean); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; }
+const lastVisit = list => list.reduce((m, v) => v.date > m ? v.date : m, '');
+function dateText(s, short){ if (!s) return ''; const d = parseIso(s), y = d.getFullYear(); return `${d.getDate()} ${short ? MONTHS_SHORT[d.getMonth()].toLowerCase() : MONTHS[d.getMonth()]}${y !== new Date().getFullYear() ? ' ' + y : ''}`; }
+const canEditPart = x => isAdmin() || (!isReader() && x.book === me().book);
+const reviewsOf = (part, id) => (D.reviews || []).filter(v => v.kind === part.kind && v.postId === id);
+/* Snitten över alla besök och personer, t.ex. "Smak 4,3 · Mysighet 3,8". */
+function scoreText(part, list){ return part.scores.map(([k, l]) => { const a = avgOf(list, k); return a ? `${l} ${fmt1(a)}` : ''; }).filter(Boolean).join(' · '); }
+function partState(key, sorts){
+  const st = { book: '', q: '', city: '', kok: '', price: 0, tt: false, fav: false, sort: sorts[0][0] };
+  let p = null; try { p = JSON.parse(localStorage.getItem('kokboken-' + key) || 'null'); } catch (e) {}
+  if (p && typeof p === 'object') {
+    ['book', 'q', 'city', 'kok'].forEach(k => { if (typeof p[k] === 'string') st[k] = p[k]; });
+    st.price = [1, 2, 3].includes(p.price) ? p.price : 0; st.tt = p.tt === true; st.fav = p.fav === true;
+    if (sorts.some(s => s[0] === p.sort)) st.sort = p.sort;
+  }
+  return st;
+}
+const PARTS = {};
+PARTS.restaurants = {
+  key: 'restaurants', kind: 'restaurang', title: 'Restauranger', one: 'restaurang', the: 'restaurangen',
+  items: () => D.restaurants || [], byId: id => (D.restaurants || []).find(x => x.id === id),
+  photoAction: 'restaurantPhoto', photoDelete: 'restaurantPhotoDelete', saveAction: 'restaurantSave', deleteAction: 'restaurantDelete', aiFn: 'restaurantFromAI', guideFn: 'restaurantGuides',
+  scores: [['taste', 'Smak'], ['cozy', 'Mysighet']],
+  sorts: [['taste', 'Godast'], ['cozy', 'Mysigast'], ['recent', 'Senast besökt'], ['az', 'A–Ö']],
+  /* Läget (kokbok, sökning, filter och sortering) sparas i telefonen, localStorage kokboken-restauranger. */
+  save(){ try { localStorage.setItem('kokboken-restauranger', JSON.stringify(this.st)); } catch (e) {} },
+  searchText: x => [x.name, x.city, x.cuisine, x.note, michelinText(x.michelin), x.michelin ? 'michelin' : '', x.white ? 'white guide ' + x.white : ''].concat(reviewsOf(PARTS.restaurants, x.id).map(v => v.comment)).join(' '),
+  /* tt: fliken Vill testa i den egna kokboken. Andra kokböcker och läsare har bara de besökta. */
+  passes(x){ const st = this.st, tt = st.tt && partTTOn(this); return (tt === (x.status === 'testa')) && (!st.fav || tt || isPartFav(this, x)) && (!st.price || x.price === st.price) && (!st.city || norm(x.city.trim()) === norm(st.city)) && (!st.kok || norm((x.cuisine || '').trim()) === norm(st.kok)); },
+  meta: (x, rv) => [[x.cuisine, x.city, PRICES[x.price]].filter(Boolean).join(' · '), [scoreText(PARTS.restaurants, rv), rv.length ? 'senast ' + dateText(lastVisit(rv), true) : ''].filter(Boolean).join(' · '),
+    [x.google ? 'Google ' + fmt1(x.google) : '', michelinText(x.michelin), x.white ? 'White Guide: ' + x.white : ''].filter(Boolean).join(' · ')].filter(Boolean),
+  filterBar(all){
+    const st = this.st, tt = st.tt && partTTOn(this);
+    all = all.filter(x => tt === (x.status === 'testa'));
+    /* Sorteringen gäller betygen och besöken, så den finns inte under Vill testa. */
+    const sortChip = tt ? '' : `<button class="chip" data-act="partSort" data-part="${this.key}" aria-pressed="${st.sort !== this.sorts[0][0]}">${esc((this.sorts.find(s => s[0] === st.sort) || this.sorts[0])[1])} ▾</button>`;
+    const nFav = tt ? 0 : all.filter(x => isPartFav(this, x)).length;
+    const favChip = nFav || (st.fav && !tt) ? `<button class="chip" data-act="partFav" data-part="${this.key}" aria-pressed="${!!st.fav}">${STAR} Favoriter <span class="muted">${nFav}</span></button>` : '';
+    const prices = [1, 2, 3].filter(n => n === st.price || all.some(x => x.price === n));
+    const priceChips = prices.length > 1 || st.price ? prices.map(n => `<button class="chip" data-act="partPrice" data-part="${this.key}" data-v="${n}" aria-pressed="${st.price === n}">${PRICES[n]}</button>`).join('') : '';
+    const cities = [...new Map(all.filter(x => x.city.trim()).map(x => [norm(x.city.trim()), x.city.trim()])).values()].sort((a, b) => a.localeCompare(b, 'sv'));
+    if (st.city && !cities.some(c => norm(c) === norm(st.city))) cities.unshift(st.city);
+    /* Köken som piller, som städerna. */
+    const kok = [...new Map(all.filter(x => (x.cuisine || '').trim()).map(x => [norm(x.cuisine.trim()), x.cuisine.trim()])).values()].sort((a, b) => a.localeCompare(b, 'sv'));
+    if (st.kok && !kok.some(c => norm(c) === norm(st.kok))) kok.unshift(st.kok);
+    const kokRow = kok.length > 1 || st.kok ? `<div class="chips scroll" role="group" aria-label="Kök">${kok.map(c => `<button class="chip" data-act="partKok" data-part="${this.key}" data-v="${esc(c)}" aria-pressed="${norm(c) === norm(st.kok)}">${esc(c)}</button>`).join('')}</div>` : '';
+    const cityRow = cities.length > 1 || st.city ? `<div class="chips scroll" role="group" aria-label="Stad">${cities.map(c => `<button class="chip" data-act="partCity" data-part="${this.key}" data-v="${esc(c)}" aria-pressed="${norm(c) === norm(st.city)}">${esc(c)}</button>`).join('')}</div>` : '';
+    return (sortChip || favChip || priceChips ? `<div class="chips scroll">${sortChip}${favChip}${priceChips}</div>` : '') + kokRow + cityRow;
+  }
+};
+PARTS.restaurants.st = partState('restauranger', PARTS.restaurants.sorts);
+
+function partBook(part){ const b = part.st.book; return b && D.books.some(x => x.id === b) ? b : me().book; }
+/* Flikarna Besökta och Vill testa finns bara i den egna kokboken och inte för läsare. */
+const partTTOn = part => partBook(part) === me().book && !isReader();
+function viewRestaurants(){ return partView(PARTS.restaurants); }
+function partView(part){
+  const st = part.st, book = partBook(part), own = book === me().book, canAdd = own && !isReader();
+  const all = part.items().filter(x => x.book === book), tt = canAdd && st.tt, nTT = canAdd ? all.filter(x => x.status === 'testa').length : 0;
+  const books = D.books.slice().sort((a, b) => (b.id === me().book) - (a.id === me().book) || a.name.localeCompare(b.name, 'sv'));
+  const bookRow = books.length > 1 ? `<div class="chips scroll" role="group" aria-label="Kokböcker">${books.map(b => `<button class="chip" data-act="partBook" data-part="${part.key}" data-id="${esc(b.id)}" aria-pressed="${b.id === book}">${esc(b.name)}</button>`).join('')}</div>` : '';
+  const title = canAdd ? `<h2 class="sec tabhead"><button data-act="partTT" data-part="${part.key}" data-v="0" aria-pressed="${!tt}">Besökta</button><button data-act="partTT" data-part="${part.key}" data-v="1" aria-pressed="${tt}">Vill testa${nTT ? ` <span class="count">${nTT}</span>` : ''}</button></h2>`
+    : `<h2 class="sec">${esc(own ? part.title : `${part.title} i ${bookLabel(book)}`)}</h2>`;
+  const head = `<div class="row phead">${title}<span class="spacer"></span>
+      ${canAdd ? `<button class="iconbtn primary" data-act="partNew" data-part="${part.key}" aria-label="Lägg till ${part.one}">＋</button>` : ''}</div>
+    ${own ? '' : `<p class="lede" style="margin-bottom:12px">${isAdmin() ? 'Du kan ändra här eftersom du är admin.' : 'Här kan du läsa.'}</p>`}`;
+  if (tt && !nTT) return `${bookRow}${head}<div class="empty">Inga ställen att testa än. Tryck på ＋ och lägg till ett ställe ni vill äta på, gärna med AI: skriv bara namnet och staden.</div>`;
+  if (!all.length) return `${bookRow}${head}${canAdd ? `<div class="empty firstbox"><strong>Här samlar ni restaurangerna</strong><p>Lägg till ställen ni har ätit på och sätt betyg på smaken och mysigheten efter varje besök. Ställen ni vill testa kan ni också spara.</p>
+      <div class="row" style="justify-content:center"><button class="btn primary" data-act="partNew" data-part="${part.key}">Lägg till en restaurang</button></div></div>` : `<div class="empty">${own ? 'Inga restauranger ännu.' : 'Här finns inga restauranger än.'}</div>`}`;
+  return `${bookRow}${head}
+    <div class="toolbar" style="grid-template-columns:1fr"><input type="search" id="partSearch" data-part="${part.key}" placeholder="${tt ? 'Sök bland ställen att testa' : 'Sök namn, stad eller kommentar'}" value="${esc(st.q)}" aria-label="Sök ${esc(part.title.toLowerCase())}"></div>
+    ${part.filterBar(all)}
+    <div id="partList">${partList(part)}</div>`;
+}
+function partList(part){
+  const st = part.st, book = partBook(part), words = searchWords(st.q.trim());
+  let list = part.items().filter(x => x.book === book && part.passes(x));
+  if (words.length) list = list.filter(x => { const h = norm(part.searchText(x)); return words.every(w => searchHas(h, w)); });
+  const info = new Map(list.map(x => { const rv = reviewsOf(part, x.id); return [x.id, { rv, fav: rv.some(v => v.favorite), last: lastVisit(rv), a: Object.fromEntries(part.scores.map(([k]) => [k, avgOf(rv, k)])) }]; }));
+  const az = (a, b) => a.name.localeCompare(b.name, 'sv');
+  list.sort((a, b) => { const A = info.get(a.id), B = info.get(b.id);
+    if (st.sort === 'az') return az(a, b);
+    if (st.sort === 'recent') return (B.last > A.last ? 1 : B.last < A.last ? -1 : 0) || az(a, b);
+    const k = st.sort, o = part.scores.map(s => s[0]).find(x => x !== k);
+    return (B.a[k] - A.a[k]) || (B.fav - A.fav) || (o ? B.a[o] - A.a[o] : 0) || az(a, b); });
+  if (!list.length) return `<p class="muted" style="padding:18px 4px">Inga ${esc(part.title.toLowerCase())} matchar.</p>`;
+  return `<ul class="index">${list.map(x => `<li><button class="entry" data-act="partOpen" data-part="${part.key}" data-id="${esc(x.id)}">${x.photos[0] ? `<img class="thumb" src="${photoUrl(x.photos[0], 160)}" alt="" loading="lazy">` : `<span class="thumb ${tint(x.name)}" aria-hidden="true">${esc(x.name.slice(0, 1))}</span>`}<span class="t">${esc(x.name)}${x.status === 'testa' && !st.tt ? ' <span class="ttbadge">Vill testa</span>' : ''}</span>${info.get(x.id).fav ? `<span class="star" aria-label="Favorit">${STAR}</span>` : ''}<span class="m">${part.meta(x, info.get(x.id).rv).map(esc).join('<br>')}</span></button></li>`).join('')}</ul>`;
+}
+function openPartSort(part){
+  S.detail = null;
+  showDlg(`<h2>Sortera</h2><div class="chips" role="group" aria-label="Sortera">${part.sorts.map(([k, l]) => `<button class="chip" data-act="partSortPick" data-part="${part.key}" data-k="${k}" aria-pressed="${part.st.sort === k}">${l}</button>`).join('')}</div>
+    <div class="stickybar"><button class="btn primary" data-act="close">Klar</button></div>`);
+}
+
+/* Sidan för en restaurang: bilder, snitten (allas och varje persons) och besöken per datum, nyast först. */
+function openPart(part, id, keep){
+  S.detail = null;
+  const c = keep && dlgCtx.place && dlgCtx.pid === id ? dlgCtx : { place: true, part: part.key, pid: id, photo: 0, more: false };
+  showDlg(partPage(part, id, c), c);
+  if (!keep) $('#dlgBody').scrollTop = 0;
+}
+function drawPart(){ const c = dlgCtx, part = PARTS[c.part], b = $('#dlgBody'), y = b.scrollTop; if (!part.byId(c.pid)) { closeDlg(); return; } showDlg(partPage(part, c.pid, c), c); b.scrollTop = y; }
+function partPage(part, id, c){
+  const x = part.byId(id); if (!x) return '';
+  const rv = reviewsOf(part, id), edit = canEditPart(x), i = Math.min(c.photo || 0, Math.max(0, x.photos.length - 1));
+  const hero = x.photos.length ? `<div class="herowrap"><button class="photobtn" data-act="partViewPhoto" aria-label="Visa bilden stort"><img class="hero-photo" src="${photoUrl(x.photos[i], 900)}" alt="${esc(x.name)}"></button>${edit ? `<button class="addphoto" data-act="partAddPhoto" aria-label="Lägg till bild">＋ Bild</button>` : ''}</div>`
+    : edit ? `<button class="addphoto empty" data-act="partAddPhoto">＋ Lägg till bild</button>` : '';
+  const thumbs = x.photos.length > 1 ? `<div class="thumbs">${x.photos.map((p, n) => `<button data-act="partPhoto" data-i="${n}" aria-pressed="${i === n}" aria-label="Bild ${n + 1}"><img src="${photoUrl(p, 160)}" alt=""></button>`).join('')}</div>` : '';
+  const scored = part.scores.filter(([k]) => avgOf(rv, k));
+  const people = [...new Set(rv.map(v => v.person))].map(p => { const vs = rv.filter(v => v.person === p); return { who: vs[0].who || 'Någon', t: part.scores.map(([k, l]) => { const a = avgOf(vs, k); return a ? `${l.toLowerCase()} ${fmt1(a)}` : ''; }).filter(Boolean).join(' · ') }; }).filter(p => p.t);
+  const box = scored.length ? `<div class="scorebox">${scored.map(([k, l]) => `<div class="sc"><span class="n">${fmt1(avgOf(rv, k))}</span><span class="l">${l}</span></div>`).join('')}</div>${people.length > 1 ? `<p class="scpeople">${people.map(p => `${esc(p.who)}: ${esc(p.t)}`).join('<br>')}</p>` : ''}` : '';
+  const dates = [...new Set(rv.map(v => v.date))].sort().reverse();
+  const visits = dates.map(d => {
+    const vs = rv.filter(v => v.date === d), mineHere = vs.some(v => v.person === me().id);
+    return `<div class="visit"><div class="vdate">${esc(dateText(d))}</div>${vs.map(v => `<div class="vrev"><div class="vwho"><strong>${esc(v.who || 'Någon')}</strong><span class="muted">${esc(part.scores.map(([k, l]) => v[k] ? `${l} ${v[k]}` : '').filter(Boolean).join(' · '))}</span>${v.favorite ? `<span class="favmark">${STAR} Favorit</span>` : ''}${edit && (v.person === me().id || isAdmin()) ? `<button class="link" data-act="visitEdit" data-id="${esc(v.id)}">Ändra</button>` : ''}</div>${v.comment ? `<p>${esc(v.comment)}</p>` : ''}</div>`).join('')}
+      ${edit && me().id && !mineHere ? `<button class="btn small" data-act="visitAdd" data-date="${esc(d)}">Lägg till mitt betyg</button>` : ''}</div>`;
+  }).join('');
+  /* Betygen utifrån. Google kommer från Googles Places API (servern hämtar och förnyar det själv), guiderna (Michelin, White Guide, World of Mouth) från AI med webbsökning (Uppdatera guiderna). */
+  const google = x.google ? `<a class="tag" href="${esc(x.googleUrl || MAPS + encodeURIComponent([x.name, x.city].filter(Boolean).join(' ')))}" target="_blank" rel="noopener">Google ${fmt1(x.google)}${x.googleCount ? ` (${x.googleCount.toLocaleString('sv-SE')})` : ''}</a>` : '';
+  const guides = [x.michelin ? `<span class="tag">${esc(michelinText(x.michelin))}</span>` : '', x.white ? `<span class="tag">White Guide: ${esc(x.white)}</span>` : '',
+    x.wom ? `<a class="tag" href="${esc(x.wom)}" target="_blank" rel="noopener">World of Mouth</a>` : ''].join('');
+  const extBtn = edit && D.ai && part.guideFn ? `<button class="link" data-act="partExt" id="extBtn" style="font-size:.88rem">${x.ext ? 'Uppdatera guiderna' : 'Hämta guiderna'}</button>` : '';
+  const extNote = x.ext ? `<span class="muted" style="font-size:.82rem">${guides ? 'guiderna ' + esc(dateText(x.ext, true)) : 'inte med i guiderna'}</span>` : '';
+  const extRow = google || guides || extBtn ? `<div class="extrow">${google}${guides}${extNote}${extBtn}</div>` : '';
+  const more = edit && c.more ? `<div class="morepanel"><div class="moreitems"><button class="btn" data-act="partEdit">Redigera</button><button class="btn danger" data-act="partDelete">Ta bort</button></div></div>` : '';
+  return `${hero}<h2>${esc(x.name)}</h2>
+    ${x.book !== me().book ? `<p class="muted" style="margin:0 0 4px;font-size:.9rem">Ur ${esc(bookLabel(x.book))}</p>` : ''}
+    <div class="meta-row">${x.cuisine ? `<span>${esc(x.cuisine)}</span>` : ''}${x.city ? `<span>${esc(x.city)}</span>` : ''}${x.price ? `<span>${PRICES[x.price]}</span>` : ''}${x.status === 'testa' ? '<span class="ttbadge">Vill testa</span>' : ''}${rv.some(v => v.favorite) ? `<span class="favmark">${STAR} Favorit</span>` : ''}</div>
+    ${extRow}${thumbs}${x.note ? `<p style="margin:0 0 14px;white-space:pre-line">${esc(x.note)}</p>` : ''}${box}
+    <div class="actions partacts">${edit ? '<button class="btn primary" data-act="visitNew">Nytt besök</button>' : ''}<a class="btn" href="${esc(MAPS + encodeURIComponent([x.name, x.city].filter(Boolean).join(' ')))}" target="_blank" rel="noopener">Visa på kartan</a><span class="spacer"></span>${edit ? `<button class="iconbtn dots" data-act="partMore" aria-expanded="${!!c.more}" aria-label="${c.more ? 'Stäng menyn' : 'Fler val: redigera, ta bort'}">${c.more ? '✕' : '⋯'}</button>` : ''}</div>${more}
+    <h3 class="hsec">Besök</h3>
+    ${visits || `<p class="muted" style="margin:0">${edit ? (x.status === 'testa' ? 'Ni har inte varit här än. Tryck på Nytt besök när ni har ätit här.' : 'Inga besök än. Tryck på Nytt besök när ni har ätit här.') : 'Inga besök än.'}</p>`}`;
+}
+
+/* Betygsknapparna 1–5. Den valda är fylld. Ett tryck till på samma tar bort betyget. */
+const rateButtons = (k, label, v) => `<div class="rate" role="group" aria-label="${esc(label)}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-act="rate" data-k="${k}" data-v="${n}" aria-pressed="${v === n}" aria-label="${esc(label)} ${n}">${n}</button>`).join('')}</div>`;
+/* Nytt besök, eller mitt betyg på ett besök som någon annan i kokboken redan har lagt in (samma datum). */
+function openVisit(part, pid, o){
+  o = o || {};
+  const x = part.byId(pid); if (!x) return;
+  const own = o.id ? (D.reviews || []).find(v => v.id === o.id) : o.date ? reviewsOf(part, pid).find(v => v.person === me().id && v.date === o.date) : null;
+  const c = { visit: true, part: part.key, pid, id: own ? own.id : '', scores: {}, star: !!(own && own.favorite) };
+  part.scores.forEach(([k]) => { c.scores[k] = own ? own[k] || 0 : 0; });
+  const date = own ? own.date : o.date || iso(new Date());
+  const others = reviewsOf(part, pid).filter(v => v.date === date && v.person !== me().id).map(v => v.who).filter(Boolean);
+  S.detail = null;
+  showDlg(`<h2>${own ? 'Ändra betyget' : o.date ? 'Mitt betyg' : 'Nytt besök'}</h2><p class="muted" style="margin:0 0 4px">${esc(x.name)}${others.length ? ` · ${esc(others.join(' och '))} har redan satt betyg` : ''}</p>
+    <label class="f" for="vDate">Datum</label><input type="date" id="vDate" value="${esc(date)}" max="${iso(new Date())}">
+    ${part.scores.map(([k, l]) => `<label class="f">${l}</label>${rateButtons(k, l, c.scores[k])}`).join('')}
+    <p class="muted" style="font-size:.85rem;margin:2px 0 0">1 = inte bra, 5 = toppen.</p>
+    <div id="starWrap" ${part.scores.some(([k]) => c.scores[k] === 5) ? '' : 'hidden'}><button type="button" class="starbtn" data-act="rateStar" aria-pressed="${c.star}">${STAR} Klar favorit</button><p class="muted" style="font-size:.85rem;margin:4px 0 0">En 5:a som sticker ut. Stjärnmärkta ställen visas med ${STAR} och kommer först bland lika bra.</p></div>
+    <label class="f" for="vComment">Kommentar <small>(valfritt)</small></label><textarea id="vComment" rows="3" placeholder="Vad åt ni? Vad var bäst?">${esc(own ? own.comment : '')}</textarea>
+    <p class="muted" style="font-size:.85rem;margin:8px 0 0">Betyget sparas som ditt${me().name ? ` (${esc(me().name)})` : ''}. De andra i kokboken sätter sina egna.</p>
+    <div class="stickybar"><button class="btn primary" data-act="visitSave">Spara</button><button class="btn" data-act="partBack">Avbryt</button><span class="spacer"></span>${own ? '<button class="btn danger" data-act="visitDelete">Ta bort</button>' : ''}</div>`, c);
+  $('#dlgBody').scrollTop = 0;
+}
+function saveVisit(){
+  const c = dlgCtx, part = PARTS[c.part], x = part.byId(c.pid); if (!x) return;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test($('#vDate').value) ? $('#vDate').value : iso(new Date()), comment = $('#vComment').value.trim();
+  if (!part.scores.some(([k]) => c.scores[k]) && !comment) { toast('Sätt ett betyg eller skriv en kommentar.'); return; }
+  const id = c.id || uid('omdome'), v = { id, kind: part.kind, postId: x.id, date, person: me().id, who: me().name || '', taste: 0, cozy: 0, rating: 0, comment, book: x.book };
+  part.scores.forEach(([k]) => { v[k] = c.scores[k] || 0; });
+  v.favorite = !!c.star && part.scores.some(([k]) => v[k] === 5);
+  /* Direkt på sidan. Serverns svar (hela datan) ersätter det sedan. Samma person och dag blir ett omdöme, som hos servern. */
+  D.reviews = (D.reviews || []).filter(r => r.id !== id && !(!c.id && r.kind === v.kind && r.postId === v.postId && r.person === v.person && r.date === date)).concat([v]);
+  if (x.status === 'testa') x.status = '';
+  render(); openPart(part, x.id); toast('Besöket är sparat.');
+  call('reviewSave', { id, kind: v.kind, postId: v.postId, date, taste: v.taste, cozy: v.cozy, rating: v.rating, comment, star: v.favorite }).catch(() => {});
+}
+
+/* Lägga till och redigera. Nya sparas först hos servern, så att bilder kan läggas till direkt efteråt. */
+function openPartEditor(part, x){
+  x = x || { name: '', city: '', price: 0, status: part.st.tt && partTTOn(part) ? 'testa' : '', note: '', photos: [] };
+  S.detail = null;
+  const cities = [...new Set(part.items().filter(r => r.book === me().book).map(r => r.city.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sv'));
+  /* Fyll i med AI: namn och stad, en länk eller ett foto på skylten eller menyn. AI letar upp resten på nätet. */
+  const ai = !x.id && D.ai && part.aiFn ? `<div class="card" style="margin:8px 0 4px;padding:12px 14px">
+      <label class="f" for="pAi" style="margin-top:0">Fyll i med AI <small>(valfritt)</small></label>
+      <div class="row" style="flex-wrap:nowrap"><input type="text" id="pAi" autocomplete="off" placeholder="Namn och stad, eller en länk"><button type="button" class="btn" data-act="partAi" id="pAiBtn" style="white-space:nowrap">Leta upp</button></div>
+      <div class="row" style="margin-top:8px"><span class="muted" style="font-size:.88rem">eller</span><button type="button" class="btn small" data-act="partAiPhoto" id="pAiPhotoBtn">Fotografera skylten eller menyn</button></div>
+      <div id="pAiInfo" class="muted" style="font-size:.9rem;margin-top:6px"></div>
+    </div>` : '';
+  showDlg(`<h2>${x.id ? 'Redigera ' + part.the : 'Ny ' + part.one}</h2>${ai}
+    <label class="f" for="pName">Namn</label><input type="text" id="pName" autocomplete="off" value="${esc(x.name)}">
+    <label class="f" for="pCity">Stad eller område</label><input type="text" id="pCity" list="pCityList" autocomplete="off" value="${esc(x.city)}"><datalist id="pCityList">${cities.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <label class="f" for="pKok">Kök</label><input type="text" id="pKok" autocomplete="off" placeholder="T.ex. Italienskt" value="${esc(x.cuisine || '')}"><div class="tagchips" id="pKokChips">${kokChips(x.cuisine || '', part)}</div>
+    <label class="f">Prisnivå</label><div class="chips" role="group" aria-label="Prisnivå">${[1, 2, 3].map(n => `<button type="button" class="chip" data-act="pricePick" data-v="${n}" aria-pressed="${x.price === n}">${PRICES[n]}</button>`).join('')}</div>
+    <label class="f">Michelin</label><div class="chips" role="group" aria-label="Michelin">${MICHELIN.map(([k, l]) => `<button type="button" class="chip" data-act="michelinPick" data-v="${k}" aria-pressed="${(x.michelin || '') === k}">${l}</button>`).join('')}</div>
+    <label class="f" for="pNote">Anteckning <small>(valfritt)</small></label><textarea id="pNote" rows="3">${esc(x.note)}</textarea>
+    <label class="ttcheck"><input type="checkbox" id="pTest" ${x.status === 'testa' ? 'checked' : ''}><span><strong>Vill testa</strong><small>Ni har inte varit där än. Märket försvinner vid första besöket. Bara er kokbok ser ställen ni vill testa.</small></span></label>
+    ${x.id && x.photos.length ? `<label class="f">Bilder</label><div class="photoedit">${x.photos.map(p => `<figure><img src="${photoUrl(p, 240)}" alt=""><figcaption><span></span><button type="button" class="link" style="color:var(--lingon)" data-act="partDelPhoto" data-p="${esc(p)}">Ta bort</button></figcaption></figure>`).join('')}</div>` : ''}
+    <div class="stickybar"><button class="btn primary" data-act="partSave">Spara</button><button class="btn" data-act="${x.id ? 'partBack' : 'close'}">Avbryt</button></div>`, { placeForm: true, part: part.key, pid: x.id || '', price: x.price || 0, michelin: x.michelin || '' });
+  $('#dlgBody').scrollTop = 0;
+  if (!x.id && !ai) setTimeout(() => $('#pName') && $('#pName').focus(), 50);
+}
+/* Köksförslag under fältet Kök: vanliga kök och de som redan finns. Ett tryck väljer (eller tar bort) köket. */
+const KOK_SUGGEST = ['Svenskt', 'Nordiskt', 'Italienskt', 'Franskt', 'Spanskt', 'Mellanöstern', 'Indiskt', 'Thailändskt', 'Japanskt', 'Koreanskt', 'Kinesiskt', 'Mexikanskt', 'Pizza', 'Sushi', 'Fisk och skaldjur', 'Vegetariskt', 'Bistro', 'Vinbar'];
+function kokChips(cur, part){
+  const used = part.items().map(x => (x.cuisine || '').trim()).filter(Boolean);
+  const all = [...new Map(KOK_SUGGEST.concat(used).map(k => [norm(k), k])).values()];
+  return all.map(k => `<button type="button" class="chip" data-act="kokPick" data-t="${esc(k)}" aria-pressed="${norm(k) === norm(cur.trim())}">${esc(k)}</button>`).join('');
+}
+async function partAi(dataUrl){
+  const c = dlgCtx, part = PARTS[c.part], inp = $('#pAi'), text = inp ? inp.value.trim() : '';
+  if (!text && !dataUrl) { toast('Skriv namnet och gärna staden först.'); inp && inp.focus(); return; }
+  const btns = [$('#pAiBtn'), $('#pAiPhotoBtn')], info = $('#pAiInfo');
+  btns.forEach(b => b && (b.disabled = true)); info.textContent = 'Letar upp restaurangen på nätet …';
+  try {
+    const r = await serverRun(part.aiFn, text, dataUrl || '');
+    if (dlgCtx !== c || !$('#pName')) return;
+    if (r.name) $('#pName').value = r.name;
+    if (r.city) $('#pCity').value = r.city;
+    if (r.price) { c.price = r.price; document.querySelectorAll('#dlgBody [data-act=pricePick]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.v) === c.price)); }
+    if (r.note && !$('#pNote').value.trim()) $('#pNote').value = r.note;
+    if (r.cuisine && !$('#pKok').value.trim()) { $('#pKok').value = r.cuisine; $('#pKokChips').innerHTML = kokChips(r.cuisine, part); }
+    c.michelin = r.michelin || ''; document.querySelectorAll('#dlgBody [data-act=michelinPick]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === c.michelin));
+    c.ext = { white: r.white || '', wom: r.wom || '' };
+    c.aiPhoto = dataUrl || '';
+    info.innerHTML = 'Klart. Kontrollera och tryck på Spara.' + (dataUrl ? ' <label class="toggle" style="margin:8px 0 0"><input type="checkbox" id="pAiKeep" checked> Spara fotot som bild på restaurangen</label>' : '');
+  } catch (e) { if (dlgCtx === c) info.textContent = String(e && e.message || 'Det gick inte. Fyll i själv eller försök igen.'); }
+  finally { btns.forEach(b => b && (b.disabled = false)); }
+}
+/* Uppdatera guiderna (sidan för en restaurang): AI letar upp Michelin, White Guide och World of Mouth och sparar dem. */
+async function partExt(){
+  const c = dlgCtx, part = PARTS[c.part], x = part.byId(c.pid); if (!x) return;
+  const b = $('#extBtn'); if (b) { b.disabled = true; b.textContent = 'Letar i guiderna …'; }
+  let r;
+  try { r = await serverRun(part.guideFn, [x.name, x.city].filter(Boolean).join(' ')); }
+  catch (e) { toast(String(e && e.message || 'Det gick inte att hämta guiderna.')); if (b) { b.disabled = false; b.textContent = 'Uppdatera guiderna'; } return; }
+  /* Köket fylls bara i om det saknas. */
+  const p = { id: x.id, name: x.name, city: x.city, price: x.price, status: x.status, note: x.note, cuisine: x.cuisine || r.cuisine || '', michelin: r.michelin || '', ext: { white: r.white || '', wom: r.wom || '' } };
+  Object.assign(x, { cuisine: p.cuisine, michelin: p.michelin, white: r.white || '', wom: r.wom || '', ext: iso(new Date()) });
+  if (dlgCtx === c) drawPart();
+  toast(r.michelin || r.white || r.wom ? 'Guiderna är uppdaterade.' : 'Restaurangen finns inte i guiderna.');
+  call(part.saveAction, p).catch(() => {});
+}
+async function savePartEditor(btn){
+  const c = dlgCtx, part = PARTS[c.part], name = $('#pName').value.trim();
+  if (!name) { toast('Skriv ett namn först.'); $('#pName').focus(); return; }
+  const old = c.pid && part.byId(c.pid);
+  const p = { id: c.pid || uid(name), name, city: $('#pCity').value.trim(), price: c.price || 0, status: $('#pTest').checked ? 'testa' : '', note: $('#pNote').value.trim(), cuisine: $('#pKok').value.trim(), michelin: c.michelin || '' };
+  if (c.ext) p.ext = c.ext;
+  if (old) { Object.assign(old, p); render(); openPart(part, p.id); toast('Ändringarna är sparade.'); call(part.saveAction, p).catch(() => {}); return; }
+  btn.disabled = true; btn.textContent = 'Sparar …';
+  try { await call(part.saveAction, p); } catch (e) { btn.disabled = false; btn.textContent = 'Spara'; return; }
+  /* Fotot som AI läste blir restaurangens första bild, om rutan är ikryssad. */
+  const photo = c.aiPhoto && $('#pAiKeep') && $('#pAiKeep').checked ? c.aiPhoto : '';
+  if (!part.byId(p.id)) D[part.key] = part.items().concat([Object.assign({ photos: [], book: me().book, google: 0, googleCount: 0, googleUrl: '', white: '', wom: '', ext: p.ext ? iso(new Date()) : '' }, p, p.ext ? { white: p.ext.white, wom: p.ext.wom, ext: iso(new Date()) } : {})]);
+  part.st.tt = p.status === 'testa'; part.st.price = 0; part.st.city = ''; part.st.kok = ''; part.st.q = ''; part.save();
+  render(); openPart(part, p.id); toast(`${name} är sparad.`);
+  if (photo) call(part.photoAction, { id: p.id, dataUrl: photo }).catch(() => toast('Restaurangen är sparad, men bilden kom inte med. Lägg till den igen.'));
+}
+
 /* ================= Matlagningsläge ================= */
 let wakeLock = null;
 async function lockScreen(){
@@ -2036,7 +2330,7 @@ function openShareBook(fresh){
     <input type="text" id="invName" placeholder="Namn" autocomplete="off">
     <label class="f" for="invRole">Vad ska personen kunna göra?</label>
     <select id="invRole"><option value="medlem">Kan ändra allt (t.ex. partner)</option><option value="läsare" selected>Kan bara läsa recepten (t.ex. vänner)</option></select>
-    <p class="muted" style="font-size:.87rem;margin:6px 0 0">Kan ändra: recept och Att testa. Kan bara läsa: ser recepten, inget annat.</p>
+    <p class="muted" style="font-size:.87rem;margin:6px 0 0">Kan ändra: recept, Att testa och restauranger. Kan bara läsa: ser recepten och restaurangerna, inget annat.</p>
     <div class="row" style="margin-top:12px"><button class="btn primary" data-act="invite">Bjud in</button></div>
     <p class="muted" style="font-size:.87rem;margin:10px 0 0">Ska någon tas bort eller få en ny länk? Säg till Victor eller Lovisa.</p>`, { share: true });
 }
@@ -2053,7 +2347,7 @@ const readLinkPerson = () => personById('laslank-' + me().book);
 function readLinkCard(){
   const p = readLinkPerson();
   return `<div class="card" style="margin:8px 0 14px;padding:12px 14px"><strong>Läslänk till ${esc(bookName(me().book))}</strong>
-    <p class="muted" style="margin:4px 0 10px;font-size:.9rem">En gemensam länk för alla som bara ska läsa er kokbok. De ser recepten, kan fråga kocken men inte ändra något. Att testa och bokhyllan syns inte.</p>
+    <p class="muted" style="margin:4px 0 10px;font-size:.9rem">En gemensam länk för alla som bara ska läsa er kokbok. De ser recepten och restaurangerna, kan fråga kocken men inte ändra något. Att testa och bokhyllan syns inte.</p>
     ${p ? `<input type="text" id="rlUrl" readonly value="${esc(linkFor(p))}" aria-label="Läslänken" style="font-size:.85rem">
     <div class="row" style="margin-top:8px"><button class="btn small primary" data-act="readLinkShare">Dela</button><button class="btn small" data-act="readLinkCopy">Kopiera</button><span class="spacer"></span><button class="btn small" data-act="readLinkRenew">Ny läslänk</button></div>`
     : `<div class="row"><button class="btn small primary" data-act="readLinkCreate" id="rlCreate">Skapa läslänk</button></div>`}
@@ -2102,6 +2396,7 @@ dlg.addEventListener('click', e => { if (e.target === dlg) closeDlg(); });
 function refreshOpen(){
   if (S.detail && dlg.open) { const b = $('#dlgBody'), y = b.scrollTop; drawDetail(); b.scrollTop = y; }
   if (S.cook && !byId(S.cook.id)) closeCook();
+  if (dlgCtx.place && dlg.open) drawPart();
 }
 let confirmFn = null;
 function ask(text, yes, fn){ $('#confirmText').textContent = text; $('#confirmYes').textContent = yes; confirmFn = fn; $('#confirm').showModal(); }
@@ -2117,21 +2412,24 @@ function resizeImage(file, max, q){
 }
 let photoFor = null;
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'homeHave') { e.preventDefault(); A.haveApply(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pAi') { e.preventDefault(); partAi(''); } });
 $('#bookPhotoInput').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { const dataUrl = await resizeImage(f, 600, 0.85); toast('Sparar bilden …'); await call('bookPhoto', { dataUrl }); toast('Bilden är sparad.'); } catch (err) { toast('Bilden kunde inte sparas.'); }
 });
 $('#recipePhotoInput').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; photoToRecipe(f); });
 $('#coverInput').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; saveCover(f); });
+$('#placePhotoInput').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; let d; try { d = await resizeImage(f, 1200, 0.8); } catch (err) { toast('Bilden kunde inte läsas.'); return; } partAi(d); });
 $('#shelfPhotoInput').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; shelfPhotos(f); });
 /* Flera bilder kan väljas på en gång. De laddas upp en i taget. */
 $('#photoInput').addEventListener('change', async e => {
   const files = [...e.target.files]; e.target.value = '';
   if (!files.length || !photoFor) return;
-  const id = photoFor, n = files.length; let ok = 0;
+  const pf = photoFor, n = files.length; let ok = 0;
+  const send = typeof pf === 'string' ? dataUrl => call('uploadPhoto', { recipeId: pf, dataUrl }) : dataUrl => call(pf.action, { id: pf.id, dataUrl });
   for (let i = 0; i < n; i++) {
     toast(n === 1 ? 'Laddar upp bilden …' : `Laddar upp bild ${i + 1} av ${n} …`);
-    try { const dataUrl = await resizeImage(files[i], 1200, 0.8); await call('uploadPhoto', { recipeId: id, dataUrl }); ok++; } catch (err) {}
+    try { const dataUrl = await resizeImage(files[i], 1200, 0.8); await send(dataUrl); ok++; } catch (err) {}
   }
   toast(ok === n ? (n === 1 ? 'Bilden är tillagd.' : `${n} bilder är tillagda.`) : ok ? `${ok} av ${n} bilder lades till. Försök igen med resten.` : 'Bilden kunde inte laddas upp.');
 });
@@ -2332,6 +2630,41 @@ const A = {
   addBook: () => openBookName(null),
   renameBook: el => openBookName(D.books.find(b => b.id === el.dataset.id)),
   saveBook: el => { const name = $('#bkName').value.trim(); if (!name) { $('#bkName').focus(); return; } const id = el.dataset.id; closeDlg(); call(id ? 'bookRename' : 'bookAdd', id ? { id, name } : { name }).then(() => toast(id ? 'Namnet är ändrat.' : `Kokboken ${name} är skapad.`)); },
+  /* Restauranger (PARTS) */
+  partBook: el => { const part = PARTS[el.dataset.part], st = part.st; st.book = el.dataset.id === me().book ? '' : el.dataset.id; st.city = ''; st.kok = ''; st.price = 0; st.tt = false; st.q = ''; part.save(); render(); },
+  partTT: el => { const part = PARTS[el.dataset.part]; part.st.tt = el.dataset.v === '1'; part.st.city = ''; part.st.kok = ''; part.st.price = 0; part.save(); render(); },
+  partPrice: el => { const part = PARTS[el.dataset.part], n = Number(el.dataset.v); part.st.price = part.st.price === n ? 0 : n; part.save(); render(); },
+  partKok: el => { const part = PARTS[el.dataset.part], v = el.dataset.v; part.st.kok = norm(part.st.kok) === norm(v) ? '' : v; part.save(); render(); },
+  kokPick: el => { const inp = $('#pKok'), t = el.dataset.t; inp.value = norm(inp.value.trim()) === norm(t) ? '' : t; $('#pKokChips').innerHTML = kokChips(inp.value, PARTS[dlgCtx.part]); },
+  partCity: el => { const part = PARTS[el.dataset.part], v = el.dataset.v; part.st.city = norm(part.st.city) === norm(v) ? '' : v; part.save(); render(); },
+  partSort: el => openPartSort(PARTS[el.dataset.part]),
+  partSortPick: el => { const part = PARTS[el.dataset.part]; part.st.sort = el.dataset.k; part.save(); closeDlg(); render(); },
+  partNew: el => openPartEditor(PARTS[el.dataset.part]),
+  partOpen: el => openPart(PARTS[el.dataset.part], el.dataset.id),
+  partBack: () => openPart(PARTS[dlgCtx.part], dlgCtx.pid),
+  partMore: () => { dlgCtx.more = !dlgCtx.more; drawPart(); },
+  partPhoto: el => { dlgCtx.photo = Number(el.dataset.i); drawPart(); },
+  partViewPhoto: () => { const x = PARTS[dlgCtx.part].byId(dlgCtx.pid); if (x && x.photos.length) openViewer(x.photos, Math.min(dlgCtx.photo || 0, x.photos.length - 1)); },
+  partAddPhoto: () => { photoFor = { action: PARTS[dlgCtx.part].photoAction, id: dlgCtx.pid }; $('#photoInput').click(); },
+  partEdit: () => { const part = PARTS[dlgCtx.part]; openPartEditor(part, part.byId(dlgCtx.pid)); },
+  partDelete: () => { const part = PARTS[dlgCtx.part], x = part.byId(dlgCtx.pid); if (!x) return;
+    ask(`Ta bort ${x.name}? Alla besök och betyg tas också bort.`, 'Ta bort', () => { closeDlg(); D[part.key] = part.items().filter(r => r.id !== x.id); D.reviews = (D.reviews || []).filter(v => !(v.kind === part.kind && v.postId === x.id)); render(); toast(`${x.name} är borttagen.`); call(part.deleteAction, { id: x.id }).catch(() => {}); }); },
+  partDelPhoto: el => { const part = PARTS[dlgCtx.part], id = dlgCtx.pid; ask('Ta bort bilden?', 'Ta bort', () => call(part.photoDelete, { id, photoId: el.dataset.p }).then(() => openPartEditor(part, part.byId(id))).catch(() => {})); },
+  michelinPick: el => { dlgCtx.michelin = el.dataset.v; el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === dlgCtx.michelin)); },
+  pricePick: el => { const n = Number(el.dataset.v); dlgCtx.price = dlgCtx.price === n ? 0 : n; el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.v) === dlgCtx.price)); },
+  partSave: el => savePartEditor(el),
+  partAi: () => partAi(''),
+  partAiPhoto: () => $('#placePhotoInput').click(),
+  visitNew: () => openVisit(PARTS[dlgCtx.part], dlgCtx.pid),
+  visitAdd: el => openVisit(PARTS[dlgCtx.part], dlgCtx.pid, { date: el.dataset.date }),
+  visitEdit: el => openVisit(PARTS[dlgCtx.part], dlgCtx.pid, { id: el.dataset.id }),
+  rate: el => { const c = dlgCtx, k = el.dataset.k, n = Number(el.dataset.v); c.scores[k] = c.scores[k] === n ? 0 : n; el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.v) === c.scores[k]));
+    const five = Object.values(c.scores).includes(5), w = $('#starWrap'); if (w) w.hidden = !five; if (!five) { c.star = false; const b = $('#starWrap .starbtn'); if (b) b.setAttribute('aria-pressed', 'false'); } },
+  rateStar: el => { dlgCtx.star = !dlgCtx.star; el.setAttribute('aria-pressed', dlgCtx.star); },
+  partFav: el => { const part = PARTS[el.dataset.part]; part.st.fav = !part.st.fav; part.save(); render(); },
+  partExt: () => partExt(),
+  visitSave: () => saveVisit(),
+  visitDelete: () => { const c = dlgCtx, part = PARTS[c.part]; ask('Ta bort ditt betyg på besöket?', 'Ta bort', () => { D.reviews = (D.reviews || []).filter(v => v.id !== c.id); render(); openPart(part, c.pid); toast('Betyget är borttaget.'); call('reviewDelete', { id: c.id }).catch(() => {}); }); },
   confirmNo: () => { $('#confirm').close(); confirmFn = null; },
   confirmYes: () => { $('#confirm').close(); const f = confirmFn; confirmFn = null; f && f(); }
 };
@@ -2352,6 +2685,8 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'eTags') drawTagChips();
   if (t.id === 'search') { S.q = t.value; $('#list').innerHTML = listItems(); saveState(); }
+  if (t.id === 'pKok' && dlgCtx.part) $('#pKokChips').innerHTML = kokChips(t.value, PARTS[dlgCtx.part]);
+  if (t.id === 'partSearch') { const part = PARTS[t.dataset.part]; part.st.q = t.value; $('#partList').innerHTML = partList(part); part.save(); }
   /* Reglaget visar bara värdet. Filtreringen börjar när man trycker Tillämpa. */
   if (t.id === 'shelfName') drawCoverRow();
   if (t.id === 'impText' && looksLikeUrl(t.value)) { $('#impBtn').disabled = true; $('#impInfo').innerHTML = 'Det här är en länk. <button class="link" data-act="importUrl">Hämta receptet från sidan</button>'; return; }
