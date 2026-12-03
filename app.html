@@ -1901,12 +1901,34 @@ const canEditPart = x => isAdmin() || (!isReader() && x.book === me().book);
 const reviewsOf = (part, id) => (D.reviews || []).filter(v => v.kind === part.kind && v.postId === id);
 /* Snitten över alla besök och personer, t.ex. "Smak 4,3 · Mysighet 3,8". */
 function scoreText(part, list){ return part.scores.map(([k, l]) => { const a = avgOf(list, k); return a ? `${l} ${fmt1(a)}` : ''; }).filter(Boolean).join(' · '); }
+/* Nära mig (fas 3): telefonens plats och avståndet till restaurangerna (lat och lng från Google). Platsen finns bara i minnet,
+ * hämtas när Nära mig slås på eller appen startar med det påslaget, och är färsk i fem minuter. */
+S.pos = null; S.posBusy = false;
+const NEAR_OK = () => !!(navigator.geolocation);
+function kmBetween(a, b){
+  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+const distOf = x => S.pos && x.lat && x.lng ? kmBetween(S.pos, x) : null;
+const distText = km => km < 1 ? Math.max(50, Math.round(km * 20) * 50) + ' m' : km < 10 ? fmt1(km) + ' km' : Math.round(km) + ' km';
+function findMe(part, quiet){
+  if (S.posBusy) return;
+  if (!NEAR_OK()) { if (!quiet) toast('Telefonen kan inte visa var du är.'); part.st.near = false; part.save(); render(); return; }
+  S.posBusy = true; render();
+  navigator.geolocation.getCurrentPosition(p => {
+    S.posBusy = false; S.pos = { lat: p.coords.latitude, lng: p.coords.longitude, t: Date.now() }; render();
+  }, e => {
+    S.posBusy = false; part.st.near = false; part.save(); render();
+    toast(e && e.code === 1 ? 'Appen får inte veta var du är. Tillåt platsen i telefonens inställningar för webbläsaren.' : 'Platsen gick inte att hitta just nu. Försök igen.');
+  }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+}
 function partState(key, sorts){
-  const st = { book: '', q: '', city: '', kok: '', type: '', view: '', price: 0, tt: false, fav: false, sort: sorts[0][0] };
+  const st = { book: '', q: '', city: '', kok: '', type: '', view: '', price: 0, tt: false, fav: false, near: false, sort: sorts[0][0] };
   let p = null; try { p = JSON.parse(localStorage.getItem('kokboken-' + key) || 'null'); } catch (e) {}
   if (p && typeof p === 'object') {
     ['book', 'q', 'city', 'kok', 'type', 'view'].forEach(k => { if (typeof p[k] === 'string') st[k] = p[k]; });
-    st.price = [1, 2, 3].includes(p.price) ? p.price : 0; st.tt = p.tt === true; st.fav = p.fav === true;
+    st.price = [1, 2, 3].includes(p.price) ? p.price : 0; st.tt = p.tt === true; st.fav = p.fav === true; st.near = p.near === true;
     if (sorts.some(s => s[0] === p.sort)) st.sort = p.sort;
   }
   return st;
@@ -1923,7 +1945,7 @@ PARTS.restaurants = {
   searchText: x => [x.name, x.city, x.cuisine, x.note, michelinText(x.michelin), x.michelin ? 'michelin' : '', x.white ? 'white guide ' + x.white : ''].concat(reviewsOf(PARTS.restaurants, x.id).map(v => v.comment)).join(' '),
   /* tt: fliken Vill testa i den egna kokboken. Andra kokböcker och läsare har bara de besökta. */
   passes(x){ const st = this.st, tt = st.tt && partTTOn(this); return (tt === (x.status === 'testa')) && (!st.fav || tt || isPartFav(this, x)) && (!st.price || x.price === st.price) && (!st.city || norm(x.city.trim()) === norm(st.city)) && (!st.kok || norm((x.cuisine || '').trim()) === norm(st.kok)); },
-  meta: (x, rv) => [[x.cuisine, x.city, PRICES[x.price]].filter(Boolean).join(' · '), [scoreText(PARTS.restaurants, rv), rv.length ? 'senast ' + dateText(lastVisit(rv), true) : ''].filter(Boolean).join(' · '),
+  meta: (x, rv) => [[PARTS.restaurants.st.near && distOf(x) != null ? distText(distOf(x)) : '', x.cuisine, x.city, PRICES[x.price]].filter(Boolean).join(' · '), [scoreText(PARTS.restaurants, rv), rv.length ? 'senast ' + dateText(lastVisit(rv), true) : ''].filter(Boolean).join(' · '),
     [x.google ? 'Google ' + fmt1(x.google) : '', michelinText(x.michelin), x.white ? 'White Guide: ' + x.white : ''].filter(Boolean).join(' · ')].filter(Boolean),
   filterBar(all){
     const st = this.st, tt = st.tt && partTTOn(this);
@@ -1931,6 +1953,7 @@ PARTS.restaurants = {
     /* Sorteringen gäller betygen och besöken, så den finns inte under Vill testa. */
     const sortChip = tt ? '' : `<button class="chip" data-act="partSort" data-part="${this.key}" aria-pressed="${st.sort !== this.sorts[0][0]}">${esc((this.sorts.find(s => s[0] === st.sort) || this.sorts[0])[1])} ▾</button>`;
     const nFav = tt ? 0 : all.filter(x => isPartFav(this, x)).length;
+    const nearChip = NEAR_OK() && (st.near || all.some(x => x.lat && x.lng)) ? `<button class="chip" data-act="partNear" data-part="${this.key}" aria-pressed="${!!st.near}">${S.posBusy ? 'Letar …' : 'Nära mig'}</button>` : '';
     const favChip = nFav || (st.fav && !tt) ? `<button class="chip" data-act="partFav" data-part="${this.key}" aria-pressed="${!!st.fav}">${STAR} Favoriter <span class="muted">${nFav}</span></button>` : '';
     const prices = [1, 2, 3].filter(n => n === st.price || all.some(x => x.price === n));
     const priceChips = prices.length > 1 || st.price ? prices.map(n => `<button class="chip" data-act="partPrice" data-part="${this.key}" data-v="${n}" aria-pressed="${st.price === n}">${PRICES[n]}</button>`).join('') : '';
@@ -1941,7 +1964,7 @@ PARTS.restaurants = {
     if (st.kok && !kok.some(c => norm(c) === norm(st.kok))) kok.unshift(st.kok);
     const kokRow = kok.length > 1 || st.kok ? `<div class="chips scroll" role="group" aria-label="Kök">${kok.map(c => `<button class="chip" data-act="partKok" data-part="${this.key}" data-v="${esc(c)}" aria-pressed="${norm(c) === norm(st.kok)}">${esc(c)}</button>`).join('')}</div>` : '';
     const cityRow = cities.length > 1 || st.city ? `<div class="chips scroll" role="group" aria-label="Stad">${cities.map(c => `<button class="chip" data-act="partCity" data-part="${this.key}" data-v="${esc(c)}" aria-pressed="${norm(c) === norm(st.city)}">${esc(c)}</button>`).join('')}</div>` : '';
-    return (sortChip || favChip || priceChips ? `<div class="chips scroll">${sortChip}${favChip}${priceChips}</div>` : '') + kokRow + cityRow;
+    return (nearChip || sortChip || favChip || priceChips ? `<div class="chips scroll">${nearChip}${sortChip}${favChip}${priceChips}</div>` : '') + kokRow + cityRow;
   },
   /* Rubriken: Besökta och Vill testa i den egna kokboken, annars bara namnet. */
   head(v){
@@ -1967,9 +1990,11 @@ PARTS.restaurants = {
     const extNote = x.ext ? `<span class="muted" style="font-size:.82rem">${guides ? 'guiderna ' + esc(dateText(x.ext, true)) : 'inte med i guiderna'}</span>` : '';
     return google || guides || extBtn ? `<div class="extrow">${google}${guides}${extNote}${extBtn}</div>` : '';
   },
-  links: x => `<a class="btn" href="${esc(MAPS + encodeURIComponent([x.name, x.city].filter(Boolean).join(' ')))}" target="_blank" rel="noopener">Visa på kartan</a>`,
+  /* Adressen, webbplatsen och platsen på kartan kommer från Google (fas 3). Utan dem söker kartan på namn och stad. */
+  links: x => `<a class="btn" href="${esc(x.googleUrl || MAPS + encodeURIComponent([x.name, x.address || x.city].filter(Boolean).join(' ')))}" target="_blank" rel="noopener">Visa på kartan</a>${x.website ? `<a class="btn" href="${esc(x.website)}" target="_blank" rel="noopener">Webbplats</a>` : ''}`,
+  address: x => x.address ? `<p class="muted" style="margin:0 0 10px;font-size:.92rem">${esc(x.address)}</p>` : '',
   moreLinks: () => '',
-  visitNew: 'Nytt besök', visitsTitle: 'Besök', commentHint: 'Vad åt ni? Vad var bäst?', savedText: 'Besöket är sparat.',
+  visitNew: 'Nytt besök', visitsTitle: 'Besök', commentHint: 'Vad var bäst? Något att minnas?', dish: true, savedText: 'Besöket är sparat.',
   starNote: 'En 5:a som sticker ut. Stjärnmärkta ställen visas med ' + STAR + ' och kommer först bland lika bra.',
   noVisits: (x, edit) => edit ? (x.status === 'testa' ? 'Ni har inte varit här än. Tryck på Nytt besök när ni har ätit här.' : 'Inga besök än. Tryck på Nytt besök när ni har ätit här.') : 'Inga besök än.'
 };
@@ -2088,7 +2113,10 @@ function partList(part){
   if (words.length) list = list.filter(x => { const h = norm(part.searchText(x)); return words.every(w => searchHas(h, w)); });
   const info = new Map(list.map(x => { const rv = reviewsOf(part, x.id); return [x.id, { rv, fav: rv.some(v => v.favorite), last: lastVisit(rv), a: Object.fromEntries(part.scores.map(([k]) => [k, avgOf(rv, k)])) }]; }));
   const az = (a, b) => a.name.localeCompare(b.name, 'sv');
+  const near = st.near && S.pos, dist = near ? new Map(list.map(x => [x.id, distOf(x)])) : null;
+  if (st.near && !S.pos && !S.posBusy) setTimeout(() => findMe(part, true), 0);
   list.sort((a, b) => { const A = info.get(a.id), B = info.get(b.id);
+    if (near) { const da = dist.get(a.id), db = dist.get(b.id); if (da != null || db != null) { if (da == null) return 1; if (db == null) return -1; if (da !== db) return da - db; } }
     if (st.sort === 'az') return az(a, b);
     if (st.sort === 'recent') return (B.last > A.last ? 1 : B.last < A.last ? -1 : 0) || az(a, b);
     const k = st.sort, o = part.scores.map(s => s[0]).find(x => x !== k);
@@ -2122,7 +2150,7 @@ function partPage(part, id, c){
   const dates = [...new Set(rv.map(v => v.date))].sort().reverse();
   const visits = dates.map(d => {
     const vs = rv.filter(v => v.date === d), mineHere = vs.some(v => v.person === me().id);
-    return `<div class="visit"><div class="vdate">${esc(dateText(d))}</div>${vs.map(v => `<div class="vrev"><div class="vwho"><strong>${esc(v.who || 'Någon')}</strong><span class="muted">${esc(part.scores.map(([k, l]) => v[k] ? `${l} ${v[k]}` : '').filter(Boolean).join(' · '))}</span>${v.favorite ? `<span class="favmark">${STAR} Favorit</span>` : ''}${edit && (v.person === me().id || isAdmin()) ? `<button class="link" data-act="visitEdit" data-id="${esc(v.id)}">Ändra</button>` : ''}</div>${v.comment ? `<p>${esc(v.comment)}</p>` : ''}</div>`).join('')}
+    return `<div class="visit"><div class="vdate">${esc(dateText(d))}</div>${vs.map(v => `<div class="vrev"><div class="vwho"><strong>${esc(v.who || 'Någon')}</strong><span class="muted">${esc(part.scores.map(([k, l]) => v[k] ? `${l} ${v[k]}` : '').filter(Boolean).join(' · '))}</span>${v.favorite ? `<span class="favmark">${STAR} Favorit</span>` : ''}${edit && (v.person === me().id || isAdmin()) ? `<button class="link" data-act="visitEdit" data-id="${esc(v.id)}">Ändra</button>` : ''}</div>${v.dish ? `<p class="vdish"><span class="muted">Åt:</span> ${esc(v.dish)}${D.ai && D.chefLeft !== 0 ? ` <button class="link" data-act="cookHome" data-id="${esc(v.id)}">Laga det hemma</button>` : ''}</p>` : ''}${v.drank ? `<p class="vdish"><span class="muted">Drack:</span> ${drankHtml(v)}</p>` : ''}${v.comment ? `<p>${esc(v.comment)}</p>` : ''}</div>`).join('')}
       ${edit && me().id && !mineHere ? `<button class="btn small" data-act="visitAdd" data-date="${esc(d)}">Lägg till mitt betyg</button>` : ''}</div>`;
   }).join('');
   /* ⋯: Redigera och Ta bort för den som får ändra, och länkar (Systembolaget för drycker) för alla. */
@@ -2131,7 +2159,7 @@ function partPage(part, id, c){
   return `${hero}<h2>${esc(x.name)}</h2>
     ${x.book !== me().book ? `<p class="muted" style="margin:0 0 4px;font-size:.9rem">Ur ${esc(bookLabel(x.book))}</p>` : ''}
     <div class="meta-row">${part.metaRow(x, rv)}</div>
-    ${part.extra(x, edit)}${thumbs}${x.note ? `<p style="margin:0 0 14px;white-space:pre-line">${esc(x.note)}</p>` : ''}${box}
+    ${part.address ? part.address(x) : ''}${part.extra(x, edit)}${thumbs}${x.note ? `<p style="margin:0 0 14px;white-space:pre-line">${esc(x.note)}</p>` : ''}${box}
     <div class="actions partacts">${edit ? `<button class="btn primary" data-act="visitNew">${part.visitNew}</button>` : ''}${part.links(x)}<span class="spacer"></span>${dots ? `<button class="iconbtn dots" data-act="partMore" aria-expanded="${!!c.more}" aria-label="${c.more ? 'Stäng menyn' : edit ? 'Fler val: redigera, ta bort' : 'Fler val'}">${c.more ? '✕' : '⋯'}</button>` : ''}</div>${more}
     <h3 class="hsec">${part.visitsTitle}</h3>
     ${visits || `<p class="muted" style="margin:0">${part.noVisits(x, edit)}</p>`}`;
@@ -2154,23 +2182,48 @@ function openVisit(part, pid, o){
     ${part.scores.map(([k, l]) => `<label class="f">${l}</label>${rateButtons(k, l, c.scores[k])}`).join('')}
     <p class="muted" style="font-size:.85rem;margin:2px 0 0">1 = inte bra, 5 = toppen.</p>
     <div id="starWrap" ${part.scores.some(([k]) => c.scores[k] === 5) ? '' : 'hidden'}><button type="button" class="starbtn" data-act="rateStar" aria-pressed="${c.star}">${STAR} Klar favorit</button><p class="muted" style="font-size:.85rem;margin:4px 0 0">${esc(part.starNote)}</p></div>
+    ${part.dish ? `<label class="f" for="vDish">Vad åt du? <small>(valfritt)</small></label><input type="text" id="vDish" maxlength="200" autocomplete="off" value="${esc(own ? own.dish || '' : '')}" placeholder="T.ex. pasta med salsiccia">
+      <label class="f" for="vDrank">Vad drack du? <small>(valfritt)</small></label><input type="text" id="vDrank" maxlength="200" autocomplete="off" value="${esc(own ? own.drank || '' : '')}" placeholder="T.ex. ett glas Barolo">` : ''}
     <label class="f" for="vComment">Kommentar <small>(valfritt)</small></label><textarea id="vComment" rows="3" placeholder="${esc(part.commentHint)}">${esc(own ? own.comment : '')}</textarea>
     <p class="muted" style="font-size:.85rem;margin:8px 0 0">Betyget sparas som ditt${me().name ? ` (${esc(me().name)})` : ''}. De andra i kokboken sätter sina egna.</p>
     <div class="stickybar"><button class="btn primary" data-act="visitSave">Spara</button><button class="btn" data-act="partBack">Avbryt</button><span class="spacer"></span>${own ? '<button class="btn danger" data-act="visitDelete">Ta bort</button>' : ''}</div>`, c);
   $('#dlgBody').scrollTop = 0;
 }
+/* Laga det hemma (fas 3): Fråga kocken öppnas med ett nytt samtal och frågan ifylld, så att man kan lägga till något innan man skickar.
+ * Medan kocken svarar på något annat öppnas bara samtalet. */
+/* Dryck till ett besök (fas 3): finns en dryck i samma kokbok vars namn står i texten blir texten en länk till drycken.
+ * Det längsta namnet vinner, så att "Barolo Riserva" hittas före "Barolo". */
+function drankDrink(v){
+  const t = ' ' + norm(v.drank).replace(/[^a-z0-9]+/g, ' ') + ' ';
+  return (D.drinks || []).filter(d => d.book === v.book && d.name && t.indexOf(' ' + norm(d.name).replace(/[^a-z0-9]+/g, ' ').trim() + ' ') >= 0)
+    .sort((a, b) => b.name.length - a.name.length)[0] || null;
+}
+function drankHtml(v){
+  const d = drankDrink(v);
+  return d ? `<button class="link" data-act="partOpen" data-part="drinks" data-id="${esc(d.id)}">${esc(v.drank)}</button>` : esc(v.drank);
+}
+function cookHome(id){
+  const v = (D.reviews || []).find(r => r.id === id); if (!v || !v.dish) return;
+  const x = PARTS.restaurants.byId(v.postId);
+  const where = x ? x.name + (x.cuisine || x.city ? ' (' + [x.cuisine, x.city].filter(Boolean).join(', ') + ')' : '') : 'en restaurang';
+  const q = 'Vi åt ' + v.dish + ' på ' + where + (v.comment ? '. Om besöket: ' + v.comment.replace(/[.!\s]+$/, '') : '') + '. Hur lagar vi en egen version hemma?';
+  if (!S.chatBusy) { S.chat = []; S.chatRecipe = ''; saveChat(); }
+  openChef();
+  const inp = $('#chatQ');
+  if (inp && !S.chatBusy) { inp.value = q; inp.focus(); inp.setSelectionRange(q.length, q.length); }
+}
 function saveVisit(){
   const c = dlgCtx, part = PARTS[c.part], x = part.byId(c.pid); if (!x) return;
-  const date = /^\d{4}-\d{2}-\d{2}$/.test($('#vDate').value) ? $('#vDate').value : iso(new Date()), comment = $('#vComment').value.trim();
-  if (!part.scores.some(([k]) => c.scores[k]) && !comment) { toast('Sätt ett betyg eller skriv en kommentar.'); return; }
-  const id = c.id || uid('omdome'), v = { id, kind: part.kind, postId: x.id, date, person: me().id, who: me().name || '', taste: 0, cozy: 0, rating: 0, comment, book: x.book };
+  const date = /^\d{4}-\d{2}-\d{2}$/.test($('#vDate').value) ? $('#vDate').value : iso(new Date()), comment = $('#vComment').value.trim(), dish = $('#vDish') ? $('#vDish').value.trim() : '', drank = $('#vDrank') ? $('#vDrank').value.trim() : '';
+  if (!part.scores.some(([k]) => c.scores[k]) && !comment && !dish && !drank) { toast('Sätt ett betyg eller skriv en kommentar.'); return; }
+  const id = c.id || uid('omdome'), v = { id, kind: part.kind, postId: x.id, date, person: me().id, who: me().name || '', taste: 0, cozy: 0, rating: 0, comment, dish, drank, book: x.book };
   part.scores.forEach(([k]) => { v[k] = c.scores[k] || 0; });
   v.favorite = !!c.star && part.scores.some(([k]) => v[k] === 5);
   /* Direkt på sidan. Serverns svar (hela datan) ersätter det sedan. Samma person och dag blir ett omdöme, som hos servern. */
   D.reviews = (D.reviews || []).filter(r => r.id !== id && !(!c.id && r.kind === v.kind && r.postId === v.postId && r.person === v.person && r.date === date)).concat([v]);
   if (x.status === 'testa') x.status = '';
   render(); openPart(part, x.id); toast(part.savedText);
-  call('reviewSave', { id, kind: v.kind, postId: v.postId, date, taste: v.taste, cozy: v.cozy, rating: v.rating, comment, star: v.favorite }).catch(() => {});
+  call('reviewSave', { id, kind: v.kind, postId: v.postId, date, taste: v.taste, cozy: v.cozy, rating: v.rating, comment, dish: part.dish ? dish : undefined, drank: part.dish ? drank : undefined, star: v.favorite }).catch(() => {});
 }
 
 /* Lägga till och redigera. Nya sparas först hos servern, så att bilder kan läggas till direkt efteråt. */
@@ -2881,11 +2934,13 @@ const A = {
   partAiPhoto: () => $('#placePhotoInput').click(),
   visitNew: () => openVisit(PARTS[dlgCtx.part], dlgCtx.pid),
   visitAdd: el => openVisit(PARTS[dlgCtx.part], dlgCtx.pid, { date: el.dataset.date }),
+  cookHome: el => cookHome(el.dataset.id),
   visitEdit: el => openVisit(PARTS[dlgCtx.part], dlgCtx.pid, { id: el.dataset.id }),
   rate: el => { const c = dlgCtx, k = el.dataset.k, n = Number(el.dataset.v); c.scores[k] = c.scores[k] === n ? 0 : n; el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.v) === c.scores[k]));
     const five = Object.values(c.scores).includes(5), w = $('#starWrap'); if (w) w.hidden = !five; if (!five) { c.star = false; const b = $('#starWrap .starbtn'); if (b) b.setAttribute('aria-pressed', 'false'); } },
   rateStar: el => { dlgCtx.star = !dlgCtx.star; el.setAttribute('aria-pressed', dlgCtx.star); },
   partFav: el => { const part = PARTS[el.dataset.part]; part.st.fav = !part.st.fav; part.save(); render(); },
+  partNear: el => { const part = PARTS[el.dataset.part]; part.st.near = !part.st.near; part.save(); if (part.st.near && (!S.pos || Date.now() - S.pos.t > 300000)) findMe(part); else render(); },
   partExt: () => dlgCtx.part === 'drinks' ? drinkExt() : partExt(),
   visitSave: () => saveVisit(),
   /* Dryck */

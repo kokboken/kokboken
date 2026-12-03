@@ -106,7 +106,7 @@
   if (key) {
     var f = document.createElement('iframe');
     f.title = 'Smakboken';
-    f.allow = 'clipboard-read; clipboard-write; web-share; fullscreen; screen-wake-lock';
+    f.allow = 'clipboard-read; clipboard-write; web-share; fullscreen; screen-wake-lock; geolocation';
     f.src = srv ? 'app.html?srv=' + srv + '&k=' + encodeURIComponent(key) : base + '?k=' + encodeURIComponent(key);
     document.body.appendChild(f);
     showInstallTip();
