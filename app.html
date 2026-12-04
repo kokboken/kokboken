@@ -736,8 +736,11 @@ const isMeal = r => categoryOf(r) === 'Huvudrätt';
  * Registerraderna visas för sig, med knappen I bokhyllan, och inte bland de vanliga recepten. */
 const isShelf = r => !!r.shelf && !r.ingredients.length && !r.steps.length;
 const sameShelf = (a, b) => norm(String(a || '').trim()) === norm(String(b || '').trim());
+/* Drinkar hålls isär från maten: recept med kategorin Dryck (taggen Drink eller Dryck) hör till bokhyllan i Dryck > Drinkar,
+ * övriga till bokhyllan i Recept. En bok med bara drinkar (en drinkbok) syns alltså bara i Drinkar. */
+const isDrink = r => categoryOf(r) === 'Dryck';
 /* Med en bok vald i biblioteket visas alla bokens recept, både registerrader och färdiga recept. */
-const shelfOk = r => S.shelf && S.tt !== 'only' ? (S.shelfBook ? sameShelf(r.shelf, S.shelfBook) : isShelf(r)) : !isShelf(r);
+const shelfOk = r => S.shelf && S.tt !== 'only' ? !isDrink(r) && (S.shelfBook ? sameShelf(r.shelf, S.shelfBook) : isShelf(r)) : !isShelf(r);
 /* Omslaget på en bok i bokhyllan visas på bokens recept tills receptet får egna bilder. */
 const shelfCover = name => ((D.shelves || []).find(b => sameShelf(b.name, name)) || {}).photo || '';
 const pic = r => r.photos[0] || (r.shelf ? shelfCover(r.shelf) : '');
@@ -1062,10 +1065,13 @@ function viewHome(){
     : book.photo ? `<img class="heroface" src="${photoUrl(book.photo, 200)}" alt="">`
     : isReader() ? ''
     : `<button class="heroface ph" data-act="bookPhoto" aria-label="Lägg till en bild för ${esc(bookLabel(me().book))}">${esc((book.name || '?').slice(0, 1))}<span class="addpic">＋ Bild</span></button>`;
-  const title = std ? 'Välkommen till kokboken' : `Välkommen till ${esc(bookLabel(me().book))}`;
-  const text = std ? 'Våra godaste recept, de vi lagar om och om igen, och inspiration till vad vi ska laga härnäst.'
-    : isReader() ? 'Här kan du läsa recepten, laga dem steg för steg och fråga kocken.'
-    : `Det här är ${esc(bookLabel(me().book))}. Samla era godaste recept här${stdBook() && D.books.some(b => b.id === stdBook()) ? `, och hämta inspiration ur ${esc(bookLabel(stdBook()))}` : ''}.`;
+  const title = std ? 'Välkommen till Smakboken' : `Välkommen till ${esc(bookLabel(me().book))}`;
+  /* Restauranger och Dryck nämns bara om flikarna syns i menyn (Anpassa menyn). more(a, b) ger a, b eller båda. */
+  const T = ['restaurants', 'drinks'].filter(k => TABS.some(t => t[0] === k) && !hiddenTabs().includes(k));
+  const more = (a, b) => T.length === 2 ? a + ' och ' + b : T[0] === 'restaurants' ? a : T[0] ? b : '';
+  const text = std ? (T.length ? `Våra godaste recept, ${more('restaurangerna vi vill tillbaka till', 'det vi har druckit och gillat')}, och inspiration till vad vi ska laga härnäst.` : 'Våra godaste recept, de vi lagar om och om igen, och inspiration till vad vi ska laga härnäst.')
+    : isReader() ? 'Här kan du läsa recepten, laga dem steg för steg och fråga kocken.' + (T.length ? ` Under ${more('Restauranger', 'Dryck')} finns ${more('ställena', 'drycken')} med betyg.` : '')
+    : `Det här är ${esc(bookLabel(me().book))}. Samla era godaste recept${T.length ? ', ' + more('restaurangerna ni gillar', 'det ni har druckit') : ''} här${stdBook() && D.books.some(b => b.id === stdBook()) ? `, och hämta inspiration ur ${esc(bookLabel(stdBook()))}` : ''}.`;
   let startDone = false; try { startDone = !!localStorage.getItem('kokboken-komigang'); } catch (e) {}
   /* Kom igång: konkreta steg som ger något eget (första receptet, hemskärmen) och Lär kocken känna er.
    * Hjälpen är en länk under stegen. Kortet försvinner när stegen är gjorda eller när man stänger det. */
@@ -1150,9 +1156,9 @@ function facetBar(list){
   /* Alla kategorier ligger bakom en knapp, Filter, som öppnar en panel. Det valda visas som etiketter under raden. */
   const nOn = activeFilters(), bar = FACETS.some(([k]) => counts[k].size) ? `<button class="chip" data-act="filters" aria-pressed="${nOn > 0}">Filter${nOn ? ` (${nOn})` : ''} ▾</button>` : '';
   const chosen = FACETS.flatMap(([k]) => [...S.f[k]].filter(v => v !== 'I säsong nu').map(v => `<button class="selchip fc-${k}" data-act="facetOff" data-k="${k}" data-v="${esc(v)}" aria-label="Ta bort ${esc(v)}">${esc(v)} ✕</button>`)).join('');
-  const nShelf = bookRecipes().filter(isShelf).length;
+  const nShelf = bookRecipes().filter(r => isShelf(r) && !isDrink(r)).length;
   const nSeason = counts.arstid.get('I säsong nu') || 0, seasonChip = nSeason || S.f.arstid.has('I säsong nu') ? `<button class="chip" data-act="seasonChip" aria-pressed="${S.f.arstid.has('I säsong nu')}">I säsong <span class="muted">${nSeason}</span></button>` : '';
-  const shelfChip = S.tt !== 'only' && bookRecipes().some(r => r.shelf) ? `<button class="chip" data-act="shelfFilter" aria-pressed="${S.shelf}">I bokhyllan <span class="muted">${nShelf}</span></button>` : '';
+  const shelfChip = S.tt !== 'only' && bookRecipes().some(r => r.shelf && !isDrink(r)) ? `<button class="chip" data-act="shelfFilter" aria-pressed="${S.shelf}">I bokhyllan <span class="muted">${nShelf}</span></button>` : '';
   const P = recPrefs(), sortChip = `<button class="chip" data-act="recPrefs" aria-pressed="${P.sort !== 'fav' || P.hide.length > 0}">${esc((SORTS.find(s => s[0] === P.sort) || SORTS[0])[1])}${P.hide.length ? ` · ${P.hide.length} ${P.hide.length === 1 ? 'dold' : 'dolda'}` : ''} ▾</button>`;
   return `<div class="chips scroll">${sortChip}<button class="chip" data-act="favFilter" aria-pressed="${!!S.fav}">${HEART} Favoriter</button>${seasonChip}${shelfChip}${bar}</div>${S.f.arstid.has('I säsong nu') ? `<p class="muted" style="font-size:.87rem;margin:-4px 0 10px">Recept med råvaror som är i säsong i ${MONTHS[thisMonth() - 1]}. <button class="link" data-act="seasonInfo">Vad är i säsong?</button></p>` : ''}${chosen ? `<div class="selchips" style="margin:-4px 0 12px">${chosen}<button class="link" data-act="facetClear" style="font-size:.85rem">Rensa</button></div>` : ''}`;
 }
@@ -1192,20 +1198,21 @@ function viewRecipes(){
     ${list.length || (own && D.totest.length) ? `
     <div class="toolbar" style="grid-template-columns:1fr"><input type="search" id="search" placeholder="${S.tt === 'only' && canAdd ? 'Sök bland att testa' : 'Sök rätt, ingrediens eller tagg'}" value="${esc(S.q)}" aria-label="Sök recept"></div>
     ${facetBar(list.filter(r => shelfOk(r) && (!canAdd || (S.tt === 'only') === isTT(r))))}
-    ${S.shelf && S.tt !== 'only' ? libraryRow(list) : ''}
+    ${S.shelf && S.tt !== 'only' ? libraryRow(list.filter(r => !isDrink(r)), S.shelfBook, false) : ''}
     <div id="list">${listItems()}</div>` : canAdd ? `<div class="empty firstbox"><strong>Här samlar ni era recept</strong><p>Skriv in ett, fotografera ett ur en bok eller hämta ett från en länk.</p>
       <div class="row" style="justify-content:center"><button class="btn primary" data-act="addMenu">Lägg till ditt första recept</button>${stdBook() && stdBook() !== me().book && D.books.some(b => b.id === stdBook()) ? `<button class="btn" data-act="book" data-id="${esc(stdBook())}">Titta i ${esc(bookLabel(stdBook()))}</button>` : ''}</div>
       ${stdBook() && stdBook() !== me().book ? `<p class="muted" style="font-size:.88rem">Recept du gillar där kan du spara i din egen kokbok.</p>` : ''}</div>` : `<div class="empty">${own ? 'Inga recept ännu.' : 'Den här kokboken är tom än så länge.'}</div>`}`;
 }
 /* Biblioteket: böckerna i bokhyllan med omslag. Tryck på en bok för att se dess recept. */
-function libraryRow(list){
-  const books = new Map();
+/* list är recepten som hör till den här bokhyllan: utan drinkar i Recept, bara drinkar i Drinkar (drink = true). */
+function libraryRow(list, sel, drink){
+  const books = new Map(), dr = drink ? ' data-drink="1"' : '';
   list.filter(r => r.shelf).forEach(r => { const k = norm(r.shelf.trim()); const b = books.get(k) || { name: r.shelf.trim(), n: 0 }; b.n++; books.set(k, b); });
-  if (!books.size) return '';
-  const sel = S.shelfBook, tiles = [...books.values()].sort((a, b) => a.name.localeCompare(b.name, 'sv')).map(b => { const c = shelfCover(b.name), on = sameShelf(b.name, sel);
-    return `<button class="btile" data-act="shelfBook" data-name="${esc(b.name)}" aria-pressed="${on}">${c ? `<img src="${photoUrl(c, 300)}" alt="" loading="lazy">` : `<span class="ph ${tint(b.name)}" aria-hidden="true">${esc(b.name.slice(0, 1))}</span>`}<span class="t">${esc(b.name)}</span><span class="m">${b.n} recept</span></button>`; }).join('');
-  const add = D.ai && !isReader() ? '<button class="btile" data-act="shelfImport"><span class="ph" aria-hidden="true">＋</span><span class="t">Läs in en bok</span></button>' : '';
-  const tools = sel && !isReader() ? `<div class="row" style="margin:0 0 12px">${D.ai ? `<button class="btn small" data-act="shelfMore" data-name="${esc(sel)}">Läs in fler sidor</button>` : ''}<button class="btn small" data-act="shelfMore" data-cover="1" data-name="${esc(sel)}">${shelfCover(sel) ? 'Byt omslag' : 'Lägg till omslag'}</button></div>` : '';
+  const add = D.ai && !isReader() ? `<button class="btile" data-act="shelfImport"${dr}><span class="ph" aria-hidden="true">＋</span><span class="t">${drink ? 'Läs in en drinkbok' : 'Läs in en bok'}</span></button>` : '';
+  if (!books.size && !(drink && add)) return '';
+  const tiles =[...books.values()].sort((a, b) => a.name.localeCompare(b.name, 'sv')).map(b => { const c = shelfCover(b.name), on = sameShelf(b.name, sel);
+    return `<button class="btile" data-act="shelfBook"${dr} data-name="${esc(b.name)}" aria-pressed="${on}">${c ? `<img src="${photoUrl(c, 300)}" alt="" loading="lazy">` : `<span class="ph ${tint(b.name)}" aria-hidden="true">${esc(b.name.slice(0, 1))}</span>`}<span class="t">${esc(b.name)}</span><span class="m">${b.n} recept</span></button>`; }).join('');
+  const tools = sel && !isReader() ? `<div class="row" style="margin:0 0 12px">${D.ai ? `<button class="btn small" data-act="shelfMore"${dr} data-name="${esc(sel)}">Läs in fler sidor</button>` : ''}<button class="btn small" data-act="shelfMore"${dr} data-cover="1" data-name="${esc(sel)}">${shelfCover(sel) ? 'Byt omslag' : 'Lägg till omslag'}</button></div>` : '';
   return `<h3 class="hsec" style="margin-top:0">Bibliotek</h3><div class="shelfrow">${tiles}${add}</div>${tools}`;
 }
 /* Platshållare utan bild får en av sex varma färger, alltid samma för samma namn. */
@@ -1365,8 +1372,8 @@ function openHelp(){
     ${sec('Laga nu', 'Stor text och avbockning, och under varje steg står ingredienserna som behövs. Står det en tid i steget kan du starta en timer. Skärmen hålls tänd.' + (reader ? ' Med Ingredienser skickar du det du behöver köpa som sms eller kopierar det.' : ' Under ⋯ i ett recept skickar Dela ingredienserna det du behöver köpa som sms, eller kopierar det.'))}
     ${reader ? '' : sec('Att testa', 'Recept eller idéer ni vill prova. De visas för sig och flyttas till Recept när ni har lagat dem och tryckt Klart, vi har lagat den.')}
     ${sec('Restauranger', reader ? 'Här ser du kokbokens restauranger med betyg för smak och mysighet och varje besök. Visa på kartan öppnar kartan.' : 'Lägg till ställen med ＋. Skriv namnet och staden, klistra in en länk eller fotografera skylten, så fyller AI i resten. Efter varje besök sätter var och en betyg 1–5 för smak och mysighet, och snitten räknas fram. En 5:a som sticker ut kan du stjärnmärka som klar favorit. På restaurangens sida syns Googles betyg och, med Uppdatera guiderna, Michelin, White Guide och World of Mouth. Har någon redan lagt in besöket trycker du Lägg till mitt betyg. Under Vill testa sparar ni ställen ni inte har varit på än, och dem ser bara ni. De flyttas till Besökta vid första besöket. Bilder lägger du till på restaurangens sida.')}
-    ${sec('Dryck', reader ? 'Under Druckit ser du kokbokens drycker med betyg och omdömen, och under Drinkar recepten på drinkar. Systembolaget under ⋯ söker upp drycken där.' : 'Under Druckit samlar ni vin, öl, cider, sprit och alkoholfritt som ni har druckit, med betyg 1–5. Tryck på ＋ och fotografera etiketten, så fyller AI i resten. Under Hemma ser ni vad som finns hemma och ändrar antalet med − och ＋. Antalet ser bara ni. Drinkar visar recepten med taggen Drink eller Dryck.' + (D.ai ? ' I ett recept ger Dryck till det här under ⋯ förslag utifrån det ni har hemma och det ni har gillat.' : ''))}
-    ${reader ? '' : sec('I bokhyllan', 'Har ni kokböcker hemma kan ni fotografera registret, så hamnar bokens recept i appen med sidnummer. När ni lagar ett kan ni fotografera sidan, så blir det ett riktigt recept.')}
+    ${sec('Dryck', reader ? 'Under Druckit ser du kokbokens drycker med betyg och omdömen, och under Drinkar recepten på drinkar. Systembolaget under ⋯ söker upp drycken där.' : 'Under Druckit samlar ni vin, öl, cider, sprit och alkoholfritt som ni har druckit, med betyg 1–5. Tryck på ＋ och fotografera etiketten, så fyller AI i resten. Under Hemma ser ni vad som finns hemma och ändrar antalet med − och ＋. Antalet ser bara ni. Drinkar visar recepten med taggen Drink eller Dryck, och där har drinkböckerna en egen bokhylla.' + (D.ai ? ' I ett recept ger Dryck till det här under ⋯ förslag utifrån det ni har hemma och det ni har gillat.' : ''))}
+    ${reader ? '' : sec('I bokhyllan', 'Har ni kokböcker hemma kan ni fotografera registret, så hamnar bokens recept i appen med sidnummer. När ni lagar ett kan ni fotografera sidan, så blir det ett riktigt recept. Drinkböcker har en egen bokhylla under Dryck > Drinkar: tryck på I bokhyllan där och sedan Läs in en drinkbok, så får recepten taggen Drink och hålls isär från maten. Under Bibliotek visas böckerna med omslag, och ett tryck på en bok visar dess recept.')}
     ${D.ai ? sec('Fråga kocken', 'Bolla idéer, fråga om ersättningar eller vad ni kan laga med det ni har. Kocken känner till kokbokens recept och säsongen.' + (reader ? '' : ' Under din initial, Kockens stil, berättar ni vad ni gillar, så svarar kocken på ert sätt.')) : ''}
     ${sec('Hem', 'Ett förslag till i kväll. Nytt förslag ger ett annat, Snabba rätter visar det som går på högst ' + QUICK_MIN + ' minuter och under Har hemma skriver du vad ni har.' + (reader ? '' : ' Att testa och I bokhyllan tar med de recepten, och Anpassa väljer vilka andra kokböcker förslagen får komma från.') + ' Solen eller månen uppe till höger byter mellan ljust och mörkt läge.')}
     ${reader ? '' : sec('Dela', 'Under din initial, Dela kokboken, bjuder du in andra. De kan få ändra eller bara läsa.')}
@@ -1527,7 +1534,9 @@ async function fetchFromUrl(){
 function fillEditor(r, info){
   const set = (id, v) => { const el = $(id); if (el && v != null && v !== '') el.value = v; };
   set('#eTitle', r.title); set('#eDesc', r.description); set('#eServ', r.servings); set('#eTime', r.time || '');
-  set('#eTags', r.tags.join(', ')); drawTagChips(); set('#eIng', r.ingredients.join('\n')); set('#eSteps', r.steps.join('\n')); set('#eNotes', r.notes); if (!(r.source === 'Från foto' && $('#eSource').value.trim())) set('#eSource', r.source);
+  /* Fotograferas en drink (t.ex. en registerrad i Drinkar) står taggarna Drink och Dryck kvar, så att receptet stannar i Drinkar. */
+  const tagEl = $('#eTags'), keep = tagEl ? tagEl.value.split(',').map(t => t.trim()).filter(t => ['drink', 'dryck'].includes(t.toLowerCase()) && !r.tags.some(x => x.toLowerCase() === t.toLowerCase())) : [];
+  set('#eTags', [...r.tags, ...keep].join(', ')); drawTagChips(); set('#eIng', r.ingredients.join('\n')); set('#eSteps', r.steps.join('\n')); set('#eNotes', r.notes); if (!(r.source === 'Från foto' && $('#eSource').value.trim())) set('#eSource', r.source);
   const form = $('#editForm'); form.dataset.img = r.image || '';
   info.innerHTML = `<span style="color:var(--dill);font-weight:600">Klart: ${r.ingredients.length} ingredienser och ${r.steps.length} steg.</span> Läs igenom och ändra det som behövs innan du sparar.`
     + (r.ai ? ` <strong>Claude har läst av receptet. Kontrollera mängderna extra noga.</strong>` : r.guessed ? ` <strong>Sidan saknar receptformat, så appen har gissat vad som är ingredienser och steg. Kontrollera extra noga.</strong>` : '')
@@ -1805,12 +1814,13 @@ function openImport(){
     <div class="stickybar"><button class="btn primary" data-act="doImport" id="impBtn" disabled>Lägg in</button><button class="btn" data-act="close">Avbryt</button></div>`);
 }
 /* Läs in register: foton av registret i en kokbok blir registerrader under I bokhyllan. */
-function openShelfImport(name){
+/* drink = true: inläst från Dryck > Drinkar. Varje rad får då taggarna Drink och Dryck och hamnar i drinkbokhyllan. */
+function openShelfImport(name, drink){
   S.detail = null;
-  S.shelfImp = { items: [], busy: false, queue: [], pages: 0, fails: 0, err: '' };
-  showDlg(`<h2>Läs in register</h2>
-    <p class="muted" style="margin:0 0 10px">Fotografera registret eller innehållsförteckningen i en kokbok, en sida i taget. Du kan ta nästa bild medan Claude läser den förra, eller välja flera bilder ur bildbiblioteket. Recepten hamnar under <strong>I bokhyllan</strong> med bok och sida.</p>
-    <label class="f" for="shelfName" style="margin-top:0">Vilken bok?</label><input type="text" id="shelfName" list="shelfImpList" autocomplete="off" placeholder="T.ex. Jerusalem (Ottolenghi)" value="${esc(name || '')}">${shelfList('shelfImpList')}
+  S.shelfImp = { items: [], busy: false, queue: [], pages: 0, fails: 0, err: '', drink: !!drink };
+  showDlg(`<h2>${drink ? 'Läs in drinkbok' : 'Läs in register'}</h2>
+    <p class="muted" style="margin:0 0 10px">Fotografera registret eller innehållsförteckningen i en ${drink ? 'drinkbok' : 'kokbok'}, en sida i taget. Du kan ta nästa bild medan Claude läser den förra, eller välja flera bilder ur bildbiblioteket. Recepten hamnar under <strong>I bokhyllan</strong>${drink ? ' i Drinkar' : ''} med bok och sida.</p>
+    <label class="f" for="shelfName" style="margin-top:0">Vilken bok?</label><input type="text" id="shelfName" list="shelfImpList" autocomplete="off" placeholder="${drink ? 'T.ex. Cocktail Codex' : 'T.ex. Jerusalem (Ottolenghi)'}" value="${esc(name || '')}">${shelfList('shelfImpList')}
     <div id="coverRow">${coverRow(name)}</div>
     <div class="row" style="margin-top:10px"><button class="btn" data-act="shelfPick" id="shelfPickBtn">Fotografera första sidan</button></div>
     <div id="shelfBody"></div>`, { shelfImp: true });
@@ -1863,13 +1873,17 @@ async function shelfPhotos(files){
 async function saveShelfImport(){
   const I = S.shelfImp, shelf = $('#shelfName').value.trim();
   if (!shelf) { toast('Skriv vilken bok det är.'); $('#shelfName').focus(); return; }
-  const items = I.items.filter(i => !i.skip).map(i => ({ title: i.title, page: i.page, tags: i.tags }));
+  /* I Drinkar byts andra kategoritaggar (t.ex. Förrätt) mot Drink och Dryck, så att raden räknas som drink. */
+  const tagsOf = i => I.drink ? [...i.tags.filter(t => !isCatTag(t)), 'Drink', 'Dryck'] : i.tags;
+  const items = I.items.filter(i => !i.skip).map(i => ({ title: i.title, page: i.page, tags: tagsOf(i) }));
   const b = $('#shelfSaveBtn'); b.disabled = true; b.textContent = 'Sparar …';
   try {
     const d = await call('importShelf', { shelf, items });
+    const drink = I.drink;
     closeDlg(); S.shelfImp = null;
-    S.tab = 'recipes'; S.book = ''; S.tt = 'without'; S.shelf = true; clearFilters(); render();
-    toast(`Klart! ${d.result} recept från ${shelf} ligger nu under I bokhyllan.`);
+    if (drink) { const st = PARTS.drinks.st; S.tab = 'drinks'; st.book = ''; st.view = 'mix'; st.shelf = true; st.shelfBook = ''; PARTS.drinks.save(); render(); }
+    else { S.tab = 'recipes'; S.book = ''; S.tt = 'without'; S.shelf = true; clearFilters(); render(); }
+    toast(`Klart! ${d.result} recept från ${shelf} ligger nu under I bokhyllan${drink ? ' i Drinkar' : ''}.`);
   } catch (e) { b.disabled = false; b.textContent = `Spara ${items.length} recept`; }
 }
 function parseImport(t){
@@ -1924,11 +1938,12 @@ function findMe(part, quiet){
   }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
 }
 function partState(key, sorts){
-  const st = { book: '', q: '', city: '', kok: '', type: '', view: '', price: 0, tt: false, fav: false, near: false, sort: sorts[0][0] };
+  /* shelf och shelfBook: I bokhyllan och den valda boken i Drinkar. */
+  const st = { book: '', q: '', city: '', kok: '', type: '', view: '', shelfBook: '', price: 0, tt: false, fav: false, near: false, shelf: false, sort: sorts[0][0] };
   let p = null; try { p = JSON.parse(localStorage.getItem('kokboken-' + key) || 'null'); } catch (e) {}
   if (p && typeof p === 'object') {
-    ['book', 'q', 'city', 'kok', 'type', 'view'].forEach(k => { if (typeof p[k] === 'string') st[k] = p[k]; });
-    st.price = [1, 2, 3].includes(p.price) ? p.price : 0; st.tt = p.tt === true; st.fav = p.fav === true; st.near = p.near === true;
+    ['book', 'q', 'city', 'kok', 'type', 'view', 'shelfBook'].forEach(k => { if (typeof p[k] === 'string') st[k] = p[k]; });
+    st.price = [1, 2, 3].includes(p.price) ? p.price : 0; st.tt = p.tt === true; st.fav = p.fav === true; st.near = p.near === true; st.shelf = p.shelf === true;
     if (sorts.some(s => s[0] === p.sort)) st.sort = p.sort;
   }
   return st;
@@ -2078,10 +2093,18 @@ function drinkHome(part, v){
   return `<ul class="index">${list.map(x => `<li class="homerow"><button class="entry" data-act="partOpen" data-part="${part.key}" data-id="${esc(x.id)}">${x.photos[0] ? `<img class="thumb" src="${photoUrl(x.photos[0], 160)}" alt="" loading="lazy">` : `<span class="thumb ${tint(x.name)}" aria-hidden="true">${esc(x.name.slice(0, 1))}</span>`}<span class="t">${esc(x.name)}</span><span class="m">${esc([x.type, x.producer, x.vintage].filter(Boolean).join(' · '))}</span></button>${countStepper(x)}</li>`).join('')}</ul>`;
 }
 /* Drinkar: recepten med kategorin Dryck (taggen Dryck eller Drink) i den valda kokboken. Ett tryck öppnar receptet som vanligt. */
+/* I bokhyllan (bara den egna kokboken, inte läsare): drinkrecepten med bok, både registerrader och färdiga recept, och Bibliotek med drinkböckerna.
+ * Utan I bokhyllan visas registerraderna inte, som i Recept. */
 function drinkMixes(v){
-  const rs = D.recipes.filter(r => r.book === v.book && categoryOf(r) === 'Dryck').sort((a, b) => a.title.localeCompare(b.title, 'sv'));
-  if (!rs.length) return `<div class="empty">Inga drinkrecept än.${v.canAdd ? ' Lägg till ett recept under Recept och ge det taggen Drink eller Dryck, så syns det här.' : ''}</div>`;
-  return `<div class="rgrid">${rs.map(r => `<button class="rcard" data-act="open" data-id="${esc(r.id)}">${pic(r) ? `<img src="${photoUrl(pic(r), 400)}" alt="" loading="lazy">` : `<span class="ph ${tint(r.title)}" aria-hidden="true">${esc(r.title.slice(0, 1))}</span>`}${favMark(r, 'rstar')}<span class="t">${esc(r.title)}</span><span class="m">${esc([r.time && r.time + ' min', plainTags(r)[0]].filter(Boolean).join(' · '))}</span></button>`).join('')}</div>`;
+  const st = PARTS.drinks.st, all = D.recipes.filter(r => r.book === v.book && isDrink(r)).sort((a, b) => a.title.localeCompare(b.title, 'sv'));
+  const shelfOn = v.canAdd && st.shelf, nShelf = v.canAdd ? all.filter(isShelf).length : 0;
+  const chip = v.canAdd && (nShelf || all.some(r => r.shelf) || D.ai || st.shelf) ? `<div class="chips scroll"><button class="chip" data-act="drinkShelf" aria-pressed="${!!shelfOn}">I bokhyllan <span class="muted">${nShelf}</span></button></div>` : '';
+  const rs = shelfOn ? all.filter(r => st.shelfBook ? sameShelf(r.shelf, st.shelfBook) : r.shelf) : all.filter(r => !isShelf(r));
+  const lib = shelfOn ? libraryRow(all, st.shelfBook, true) : '';
+  const empty = shelfOn ? `<div class="empty">Inga drinkar i bokhyllan än.${D.ai ? ' Tryck på <strong>Läs in en drinkbok</strong> och fotografera registret.' : ''}</div>`
+    : `<div class="empty">Inga drinkrecept än.${v.canAdd ? ' Lägg till ett recept under Recept och ge det taggen Drink eller Dryck, så syns det här.' + (nShelf ? ' Drinkarna från era böcker finns under I bokhyllan.' : '') : ''}</div>`;
+  if (!rs.length) return chip + lib + empty;
+  return `${chip}${lib}<div class="rgrid">${rs.map(r => `<button class="rcard" data-act="open" data-id="${esc(r.id)}">${pic(r) ? `<img src="${photoUrl(pic(r), 400)}" alt="" loading="lazy">` : `<span class="ph ${tint(r.title)}" aria-hidden="true">${esc(r.title.slice(0, 1))}</span>`}${favMark(r, 'rstar')}<span class="t">${esc(r.title)}</span><span class="m">${esc(isShelf(r) ? shelfWhere(r) : [r.time && r.time + ' min', plainTags(r)[0]].filter(Boolean).join(' · '))}</span></button>`).join('')}</div>`;
 }
 function viewDrinks(){ return partView(PARTS.drinks); }
 
@@ -2812,8 +2835,9 @@ const A = {
   showHidden: () => { S.showHidden = true; render(); },
   catFold: el => { const p = recPrefs(), c = el.dataset.c; p.fold = p.fold.includes(c) ? p.fold.filter(x => x !== c) : p.fold.concat(c); setRecPrefs(p); $('#list').innerHTML = listItems(); },
   shelfFilter: () => { S.shelf = !S.shelf; S.shelfBook = ''; render(); },
-  shelfBook: el => { S.shelfBook = sameShelf(S.shelfBook, el.dataset.name) ? '' : el.dataset.name; render(); },
-  shelfMore: el => { openShelfImport(el.dataset.name); if (el.dataset.cover) $('#coverInput').click(); },
+  shelfBook: el => { if (el.dataset.drink) { const st = PARTS.drinks.st; st.shelfBook = sameShelf(st.shelfBook, el.dataset.name) ? '' : el.dataset.name; PARTS.drinks.save(); render(); return; } S.shelfBook = sameShelf(S.shelfBook, el.dataset.name) ? '' : el.dataset.name; render(); },
+  shelfMore: el => { openShelfImport(el.dataset.name, !!el.dataset.drink); if (el.dataset.cover) $('#coverInput').click(); },
+  drinkShelf: () => { const st = PARTS.drinks.st; st.shelf = !st.shelf; st.shelfBook = ''; PARTS.drinks.save(); render(); },
   coverPick: () => { const b = $('#shelfName'); if (!b.value.trim()) { toast('Skriv först vilken bok det är.'); b.focus(); return; } $('#coverInput').click(); },
   fav: () => { const r = S.detail && byId(S.detail.id); if (!r) return; r.favorite = !isFav(r); drawDetail(); toast(r.favorite ? 'Favorit ' + HEART : 'Inte längre favorit.'); call('favorite', { id: r.id, value: r.favorite }); },
   favFilter: () => { S.fav = !S.fav; render(); },
@@ -2839,7 +2863,7 @@ const A = {
   photoRecipe: () => { S.pages = []; $('#recipePhotoInput').click(); },
   photoMore: () => $('#recipePhotoInput').click(),
   shelfPhoto: () => { const r = byId(S.detail.id); if (!r) return; openEditor(r); $('#recipePhotoInput').click(); },
-  shelfImport: () => openShelfImport(S.shelfBook),
+  shelfImport: el => el && el.dataset.drink ? openShelfImport(PARTS.drinks.st.shelfBook, true) : openShelfImport(S.shelfBook),
   shelfPick: () => { const b = $('#shelfName'); if (!b.value.trim()) { toast('Skriv först vilken bok det är.'); b.focus(); return; } $('#shelfPhotoInput').click(); },
   shelfSave: () => saveShelfImport(),
   chef: () => openChef(),
