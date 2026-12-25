@@ -1564,7 +1564,7 @@ function openIntro(){
   showDlg(`<h2>Lär kocken känna er</h2>
     <p class="muted" style="margin:0 0 6px">Svaren blir Kockens stil för ${esc(bookLabel(me().book))}: hur Fråga kocken svarar och vilka startfrågor den föreslår. Hoppa över det som inte spelar roll. Du kan ändra allt senare under din initial, Kockens stil.</p>
     <div class="card" style="margin:8px 0 4px;padding:12px 14px"><strong>Inga särskilda önskemål?</strong>
-      <p class="muted" style="margin:4px 0 10px;font-size:.9rem">Då svarar kocken i Kokbokens standardstil: efter säsong, autentiskt och med förklaringar. Ingen särskild kost.</p>
+      <p class="muted" style="margin:4px 0 10px;font-size:.9rem">Då svarar kocken i Kokbokens standardstil: ärligt, efter säsong, autentiskt och med förklaringar. Ingen särskild kost.</p>
       <button class="btn primary" data-act="introStd">Använd standardinställningar</button></div>
     <label class="f" for="inLikes">Hur ser matlagningen ut hos er en vanlig vecka?</label><textarea id="inLikes" rows="3" placeholder="t.ex. snabba middagar på vardagar, matlåda till jobbet, långkok och bak på helgen"></textarea>
     <label class="f" for="inFavs">Skriv några favoriträtter</label><textarea id="inFavs" rows="2" placeholder="t.ex. lasagne, dal, pad thai"></textarea>
@@ -1583,7 +1583,7 @@ function introText(){
   const v = id => ($(id) && $(id).value || '').trim();
   const picked = g => [...document.querySelectorAll(`#dlgBody [data-act=introChip][data-g=${g}][aria-pressed=true]`)].map(b => b.dataset.v);
   /* Kokbokens standardstil (CHEF_STD i Kod.gs) är grunden, och svaren läggs till. */
-  const std = D.chefStd || {}, diet = picked('diet'), kit = picked('kit'), L = [std.svar];
+  const std = D.chefStd || {}, diet = picked('diet'), kit = picked('kit'), L = [std.svar, std.arlig];
   if (v('#inLikes')) L.push(`Så lagar vi mat en vanlig vecka: ${v('#inLikes')}.`);
   if (v('#inFavs')) L.push(`Några av våra favoriträtter: ${v('#inFavs')}. Föreslå gärna rätter i samma anda.`);
   if (diet.length && !(diet.length === 1 && diet[0] === 'Äter allt')) L.push(`Kost: ${diet.filter(d => d !== 'Äter allt').join(', ').toLowerCase()}. Föreslå bara sådant som passar.`);
