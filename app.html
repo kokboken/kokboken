@@ -529,7 +529,8 @@ function pushPrefs(){
   }, 1500);
 }
 let D = { me: null, books: [], people: [], recipes: [], totest: [], season: [] };
-let loaded = false, pending = 0, lastLoad = 0;
+/* pending: alla pågående anrop. acts: bara sparningar. saved: antal sparningar vars svar har visats. */
+let loaded = false, pending = 0, acts = 0, saved = 0, lastLoad = 0;
 const byId = id => D.recipes.find(r => r.id === id);
 
 /* Personens nyckel från länken (?k=…). Servern kontrollerar den vid varje anrop. */
@@ -560,20 +561,25 @@ const canPaste = () => isAdmin() && PASTE_FOR.includes(me().name);
 
 function call(action, p){
   if (locked) return Promise.reject(new Error(NO_KEY));
-  pending++;
+  const isLoad = action === 'load', savedAt = saved;
+  pending++; if (!isLoad) acts++;
   /* Hämtningen (load) sker i bakgrunden och visar inget. */
   if (action !== 'load') setSync('Sparar …');
   const t0 = performance.now();
   return new Promise((resolve, reject) => {
     google.script.run
-      .withSuccessHandler(data => { pending--; lastLoad = Date.now(); if (action !== 'load') { T.save = performance.now() - t0; T.saveAction = action; drawTiming(); }
+      .withSuccessHandler(data => { pending--; if (!isLoad) acts--; lastLoad = Date.now(); if (action !== 'load') { T.save = performance.now() - t0; T.saveAction = action; drawTiming(); }
         /* Bakgrundshämtningen: servern svarar bara "same" om inget har ändrats sedan appens data. */
         if (data && data.same) { if (pending === 0) setSync(''); resolve(data); return; }
-        if (pending === 0) {
+        /* En sparnings svar är alltid nyare än en bakgrundshämtning som pågår, så det visas direkt. En hämtning som började innan
+         * sparningen blev klar kan sakna det som sparades och hoppas över. */
+        if (isLoad && saved !== savedAt) { if (acts === 0) setSync(''); resolve(data); return; }
+        if (isLoad ? pending === 0 : acts === 0) {
+        if (!isLoad) saved++;
         /* Har inget ändrats sedan förra hämtningen ritas inget om, så att sidan inte hoppar. */
         const same = action === 'load' && loaded && JSON.stringify(data) === JSON.stringify(D);
         D = data; loaded = true; window.__kbLoaded = true; restorePrefs(); setSync(''); if (!same) { render(); refreshOpen(); } } resolve(data); })
-      .withFailureHandler(err => { pending--; setSync(''); if (isNoKey(err)) { showNoKey(); reject(err); return; } if (loaded) toast('Något gick fel: ' + (err && err.message || err)); if (pending === 0 && loaded && action !== 'load') load(); reject(err); })
+      .withFailureHandler(err => { pending--; if (!isLoad) acts--; setSync(''); if (isNoKey(err)) { showNoKey(); reject(err); return; } if (loaded) toast('Något gick fel: ' + (err && err.message || err)); if (pending === 0 && loaded && action !== 'load') load(); reject(err); })
       .api(action, p || {}, KEY);
   });
 }
@@ -1342,7 +1348,8 @@ async function saveEditor(form){
     if (totestId) await call('totestDelete', { id: totestId });
     if (img) { btn.textContent = 'Sparar bilden …'; try { await call('photoFromUrl', { recipeId: id, url: img }); } catch (e) { toast('Receptet är sparat, men bilden gick inte att hämta.'); openRecipe(id); return; } }
     toast('Receptet är sparat.');
-    openRecipe(id);
+    /* Pågår en annan sparning kan receptet saknas i appens data en kort stund. Stäng då formuläret, annars ser det ut att ha fastnat. */
+    if (byId(id)) openRecipe(id); else closeDlg();
   } catch (e) { btn.disabled = false; btn.textContent = 'Spara'; }
 }
 
@@ -1569,7 +1576,7 @@ function openIntro(){
     <label class="f" for="inLikes">Hur ser matlagningen ut hos er en vanlig vecka?</label><textarea id="inLikes" rows="3" placeholder="t.ex. snabba middagar på vardagar, matlåda till jobbet, långkok och bak på helgen"></textarea>
     <label class="f" for="inFavs">Skriv några favoriträtter</label><textarea id="inFavs" rows="2" placeholder="t.ex. lasagne, dal, pad thai"></textarea>
     <label class="f">Kost</label>${chips('diet', INTRO.diet)}
-    <label class="f" for="inAvoid">Något ni undviker eller är allergiska mot?</label><input type="text" id="inAvoid" placeholder="t.ex. nötter, koriander, svamp">
+    <label class="f" for="inAvoid">Något ni undviker eller är allergiska mot?</label><input type="text" id="inAvoid" value="${esc(avoidOf(D.chefStyle))}" placeholder="t.ex. nötter, koriander, svamp">
     <label class="f">Favoritkök</label>${chips('kit', INTRO.kitchens)}
     <input type="text" id="inKitOther" placeholder="Annat kök? Skriv det här, t.ex. peruanskt" style="margin-top:8px" aria-label="Annat favoritkök">
     <label class="f" for="inStyle">Hur vill ni ha recepten?</label>
@@ -1579,17 +1586,35 @@ function openIntro(){
     <label class="f" for="inOther">Något annat kocken ska veta?</label><textarea id="inOther" rows="2"></textarea>
     <div class="stickybar"><button class="btn primary" data-act="introSave">Spara</button><button class="btn" data-act="introSkip">Hoppa över</button></div>`, { intro: true });
 }
+/* Allergier står först i Kockens stil, på en egen rad. avoidOf läser tillbaka den (även den gamla raden "Undvik: …"), så att svaret
+ * finns ifyllt nästa gång och inte försvinner när man svarar på frågorna igen eller väljer standardinställningar. */
+const AVOID_HEAD = 'Allergier och sådant vi inte äter: ';
+const avoidOf = s => { const m = String(s || '').match(/^(?:Allergier och sådant vi inte äter|Undvik): *(.+?)\.?$/m); return m ? m[1] : ''; };
+const avoidLines = a => a ? AVOID_HEAD + a + '.\nFölj det så strikt som det står. Vid allergi får det aldrig ingå, inte heller dolt i färdiga produkter. Påminn då om att läsa på förpackningen.' : '';
+const introAvoid = () => ($('#inAvoid') && $('#inAvoid').value || '').trim().replace(/\.+$/, '');
+/* Standardstilen. Finns en allergi följer den med. Saknas serverns standardtext (gammal data) behålls den nuvarande texten. */
+function introStdText(){
+  const a = introAvoid(); if (!a) return '';
+  const base = D.chefDefault || String(D.chefStyle || '').split('\n').filter(l => !avoidOf(l) && !avoidLines('x').endsWith('\n' + l)).join('\n').trim();
+  return avoidLines(a) + '\n\n' + base;
+}
+/* Sparar svaren. Står det redan något eget i Kockens stil frågar appen först, eftersom texten ersätts. */
+function introDone(text, msg){
+  const a = introAvoid(), std = D.chefStd || {};
+  const go = () => { closeDlg(); call('chefStyle', { text }).then(() => toast((a ? `Sparat. Kocken tar hänsyn till: ${a}.` : msg) + ' Ändra under din initial, Kockens stil.')).catch(() => {}); };
+  const own = D.chefStyleSet && D.chefStyle && D.chefStyle !== (D.chefDefault || [std.svar, std.arlig, std.sasong, std.autentiskt, std.kansla].join('\n\n'));
+  if (own || (text && me().book === stdBook())) ask('Det här ersätter all text i Kockens stil. ' + (a ? `Det här följer med: ${a}.` : 'Ingen allergi följer med.'), 'Ersätt', go); else go();
+}
 function introText(){
   const v = id => ($(id) && $(id).value || '').trim();
   const picked = g => [...document.querySelectorAll(`#dlgBody [data-act=introChip][data-g=${g}][aria-pressed=true]`)].map(b => b.dataset.v);
   /* Kokbokens standardstil (CHEF_STD i Kod.gs) är grunden, och svaren läggs till. */
-  const std = D.chefStd || {}, diet = picked('diet'), kit = picked('kit'), L = [std.svar, std.arlig];
+  const std = D.chefStd || {}, diet = picked('diet'), kit = picked('kit'), L = [avoidLines(introAvoid()), std.svar, std.arlig];
   if (v('#inLikes')) L.push(`Så lagar vi mat en vanlig vecka: ${v('#inLikes')}.`);
   if (v('#inFavs')) L.push(`Några av våra favoriträtter: ${v('#inFavs')}. Föreslå gärna rätter i samma anda.`);
   if (diet.length && !(diet.length === 1 && diet[0] === 'Äter allt')) L.push(`Kost: ${diet.filter(d => d !== 'Äter allt').join(', ').toLowerCase()}. Föreslå bara sådant som passar.`);
   if (diet.includes('Glutenfritt')) L.push('Flagga tydligt dolt gluten (t.ex. sojasås, buljong, kryddblandningar, havre, pasta, bröd och mjöl) och ge det glutenfria alternativet.');
   if (diet.includes('Laktosfritt')) L.push('Ge laktosfria alternativ till mejeriprodukter.');
-  if (v('#inAvoid')) L.push(`Undvik: ${v('#inAvoid')}.`);
   if (v('#inKitOther')) kit.push(v('#inKitOther'));
   if (kit.length) L.push(`Favoritkök: ${kit.join(', ').toLowerCase()}.`);
   if ($('#inNew').checked) L.push('Tipsa gärna om rätter och kök vi aldrig har provat.');
@@ -2177,9 +2202,9 @@ const A = {
   chefStart: el => { const q = $('#chatQ'); if (!q) return; q.value = el.dataset.q; if (el.dataset.fill) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); return; } sendChef(); },
   intro: () => openIntro(),
   introChip: el => el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true'),
-  introSave: () => { const text = introText(); closeDlg(); call('chefStyle', { text }).then(() => toast('Klart! Kocken svarar nu på ert sätt. Ändra under din initial, Kockens stil.')); },
-  introStd: () => { closeDlg(); call('chefStyle', { text: '' }).then(() => toast('Klart! Kocken svarar i Kokbokens standardstil. Ändra under din initial, Kockens stil.')); },
-  introSkip: () => { closeDlg(); call('chefStyle', { text: '' }).then(() => toast('Kocken svarar i Kokbokens standardstil. Ändra under din initial, Kockens stil.')); },
+  introSave: () => introDone(introText(), 'Klart! Kocken svarar nu på ert sätt.'),
+  introStd: () => introDone(introStdText(), 'Klart! Kocken svarar i Kokbokens standardstil.'),
+  introSkip: () => { closeDlg(); if (D.chefStyleSet) return; call('chefStyle', { text: '' }).then(() => toast('Kocken svarar i Kokbokens standardstil. Ändra under din initial, Kockens stil.')); },
   styleSave: () => { const text = $('#styleText').value.trim(); closeDlg(); call('chefStyle', { text }).then(() => toast('Kockens stil är sparad.')); },
   importUrl: () => { const url = $('#impText').value.trim(); openEditor(null, { url }); fetchFromUrl(); },
   doImport: async () => { let d; try { d = parseImport($('#impText').value); } catch (e) { return; } const b = $('#impBtn'); b.disabled = true; b.textContent = 'Lägger in …'; try { await call('importData', d); closeDlg(); toast(`Klart! ${d.recipes.length} recept och ${d.totest.length} idéer är inlagda.`); } catch (e) { b.disabled = false; b.textContent = 'Lägg in'; } },
