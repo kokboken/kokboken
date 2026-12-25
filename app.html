@@ -1445,7 +1445,7 @@ function chefStarters(){
     { label: 'Snabbare', q: 'Kan receptet gå snabbare att laga, utan att det blir sämre?' }
   ];
   const out = [], pick = a => a[Math.floor(Math.random() * a.length)], low = s => String(s).toLowerCase(), cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-  if (!isReader() && !D.chefStyleSet && !D.chefStyle) out.push({ label: 'Lär kocken känna er först', act: 'intro' });
+  if (!isReader() && !D.chefStyleSet) out.push({ label: 'Lär kocken känna er först', act: 'intro' });
   const kit = styleKitchens(); if (kit.length) { const k = pick(kit); out.push({ label: `${cap(low(k))} i kväll`, q: `Föreslå en middag i kväll från ett av våra favoritkök: ${low(k)}.` }); }
   const items = seasonItems().slice(0, 10);
   if (items.length >= 2) { const a = pick(items), b = pick(items.filter(x => x !== a)); out.push({ label: `Något med ${low(a)} och ${low(b)}`, q: `Vad kan vi laga i veckan med ${low(a)} och ${low(b)}? De är i säsong nu.` }); }
@@ -1547,7 +1547,7 @@ async function saveFromChat(test, upto){
 function openChefStyle(){
   S.detail = null;
   showDlg(`<h2>Kockens stil</h2>
-    <p class="muted" style="margin:0 0 10px">Så här ska Fråga kocken svara för ${esc(bookLabel(me().book))}: kost, smak, vad den ska tänka på och hur recepten ska skrivas. Gäller alla i kokboken.</p>
+    <p class="muted" style="margin:0 0 10px">Så här ska Fråga kocken svara för ${esc(bookLabel(me().book))}: kost, smak, vad den ska tänka på och hur recepten ska skrivas. Gäller alla i kokboken. Töm rutan och spara för att få tillbaka standardstilen.</p>
     <textarea id="styleText" rows="12">${esc(D.chefStyle || '')}</textarea>
     <button class="link" data-act="intro" style="font-size:.88rem;margin-top:6px">Svara på frågorna i stället</button>
     <div class="stickybar"><button class="btn primary" data-act="styleSave">Spara</button><button class="btn" data-act="close">Avbryt</button></div>`);
@@ -1564,7 +1564,7 @@ function openIntro(){
   showDlg(`<h2>Lär kocken känna er</h2>
     <p class="muted" style="margin:0 0 6px">Svaren blir Kockens stil för ${esc(bookLabel(me().book))}: hur Fråga kocken svarar och vilka startfrågor den föreslår. Hoppa över det som inte spelar roll. Du kan ändra allt senare under din initial, Kockens stil.</p>
     <div class="card" style="margin:8px 0 4px;padding:12px 14px"><strong>Inga särskilda önskemål?</strong>
-      <p class="muted" style="margin:4px 0 10px;font-size:.9rem">Då svarar kocken utan preferenser eller begränsningar.</p>
+      <p class="muted" style="margin:4px 0 10px;font-size:.9rem">Då svarar kocken i Kokbokens standardstil: efter säsong, autentiskt och med förklaringar. Ingen särskild kost.</p>
       <button class="btn primary" data-act="introStd">Använd standardinställningar</button></div>
     <label class="f" for="inLikes">Hur ser matlagningen ut hos er en vanlig vecka?</label><textarea id="inLikes" rows="3" placeholder="t.ex. snabba middagar på vardagar, matlåda till jobbet, långkok och bak på helgen"></textarea>
     <label class="f" for="inFavs">Skriv några favoriträtter</label><textarea id="inFavs" rows="2" placeholder="t.ex. lasagne, dal, pad thai"></textarea>
@@ -1573,7 +1573,7 @@ function openIntro(){
     <label class="f">Favoritkök</label>${chips('kit', INTRO.kitchens)}
     <input type="text" id="inKitOther" placeholder="Annat kök? Skriv det här, t.ex. peruanskt" style="margin-top:8px" aria-label="Annat favoritkök">
     <label class="f" for="inStyle">Hur vill ni ha recepten?</label>
-    <select id="inStyle"><option value="exact">Med exakta mått och tydliga steg</option><option value="feel">Som koncept, vi lagar efter känsla</option></select>
+    <select id="inStyle"><option value="feel">Som koncept, med exakta mått bara i såser</option><option value="exact">Med exakta mått och tydliga steg</option></select>
     <label class="toggle" style="margin-top:12px"><input type="checkbox" id="inSeason" checked> Vi lagar gärna efter säsong</label>
     <label class="toggle" style="margin-top:8px"><input type="checkbox" id="inNew" checked> Tipsa gärna om rätter vi aldrig har lagat</label>
     <label class="f" for="inOther">Något annat kocken ska veta?</label><textarea id="inOther" rows="2"></textarea>
@@ -1582,7 +1582,8 @@ function openIntro(){
 function introText(){
   const v = id => ($(id) && $(id).value || '').trim();
   const picked = g => [...document.querySelectorAll(`#dlgBody [data-act=introChip][data-g=${g}][aria-pressed=true]`)].map(b => b.dataset.v);
-  const diet = picked('diet'), kit = picked('kit'), L = [];
+  /* Kokbokens standardstil (CHEF_STD i Kod.gs) är grunden, och svaren läggs till. */
+  const std = D.chefStd || {}, diet = picked('diet'), kit = picked('kit'), L = [std.svar];
   if (v('#inLikes')) L.push(`Så lagar vi mat en vanlig vecka: ${v('#inLikes')}.`);
   if (v('#inFavs')) L.push(`Några av våra favoriträtter: ${v('#inFavs')}. Föreslå gärna rätter i samma anda.`);
   if (diet.length && !(diet.length === 1 && diet[0] === 'Äter allt')) L.push(`Kost: ${diet.filter(d => d !== 'Äter allt').join(', ').toLowerCase()}. Föreslå bara sådant som passar.`);
@@ -1592,8 +1593,9 @@ function introText(){
   if (v('#inKitOther')) kit.push(v('#inKitOther'));
   if (kit.length) L.push(`Favoritkök: ${kit.join(', ').toLowerCase()}.`);
   if ($('#inNew').checked) L.push('Tipsa gärna om rätter och kök vi aldrig har provat.');
-  L.push(v('#inStyle') === 'feel' ? 'Skriv recept som koncept: vad som hör ihop, i vilken ordning och varför, och vad man smakar av efter. Ungefärliga mängder bara där det spelar roll.' : 'Skriv recept med exakta mått och tydliga, numrerade steg.');
-  if ($('#inSeason').checked) L.push('Vi lagar gärna efter säsong i Sverige; säg vilka råvaror som är i säsong.');
+  L.push(std.autentiskt);
+  L.push(v('#inStyle') === 'feel' ? std.kansla : 'Skriv recept med exakta mått och tydliga, numrerade steg.');
+  if ($('#inSeason').checked) L.push(std.sasong);
   if (v('#inOther')) L.push(v('#inOther'));
   return L.filter(Boolean).join('\n');
 }
@@ -2176,8 +2178,8 @@ const A = {
   intro: () => openIntro(),
   introChip: el => el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true'),
   introSave: () => { const text = introText(); closeDlg(); call('chefStyle', { text }).then(() => toast('Klart! Kocken svarar nu på ert sätt. Ändra under din initial, Kockens stil.')); },
-  introStd: () => { closeDlg(); call('chefStyle', { text: '' }).then(() => toast('Klart! Kocken svarar utan särskilda önskemål. Ändra under din initial, Kockens stil.')); },
-  introSkip: () => { closeDlg(); call('chefStyle', { text: '' }).then(() => toast('Du kan ställa in kocken senare under din initial, Kockens stil.')); },
+  introStd: () => { closeDlg(); call('chefStyle', { text: '' }).then(() => toast('Klart! Kocken svarar i Kokbokens standardstil. Ändra under din initial, Kockens stil.')); },
+  introSkip: () => { closeDlg(); call('chefStyle', { text: '' }).then(() => toast('Kocken svarar i Kokbokens standardstil. Ändra under din initial, Kockens stil.')); },
   styleSave: () => { const text = $('#styleText').value.trim(); closeDlg(); call('chefStyle', { text }).then(() => toast('Kockens stil är sparad.')); },
   importUrl: () => { const url = $('#impText').value.trim(); openEditor(null, { url }); fetchFromUrl(); },
   doImport: async () => { let d; try { d = parseImport($('#impText').value); } catch (e) { return; } const b = $('#impBtn'); b.disabled = true; b.textContent = 'Lägger in …'; try { await call('importData', d); closeDlg(); toast(`Klart! ${d.recipes.length} recept och ${d.totest.length} idéer är inlagda.`); } catch (e) { b.disabled = false; b.textContent = 'Lägg in'; } },
