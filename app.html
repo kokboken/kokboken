@@ -1298,9 +1298,10 @@ function openEditor(r, extra){
   S.detail = null; S.pages = [];
   showDlg(`<h2>${r.id ? 'Redigera recept' : 'Nytt recept'}</h2>
     ${r.id && !isShelf(r) ? '' : `<div class="card" style="margin:8px 0 4px;padding:12px 14px">
-      <label class="f" for="eUrl" style="margin-top:0">Hämta från en receptsida <small>(valfritt)</small></label>
-      <div class="row" style="flex-wrap:nowrap"><input type="text" id="eUrl" inputmode="url" autocomplete="off" placeholder="Klistra in länken" value="${esc(extra && extra.url || '')}"><button type="button" class="btn" data-act="fetchUrl" id="eUrlBtn">Hämta</button></div>
+      <label class="f" for="eUrl" style="margin-top:0">${D.ai ? 'Hämta från en länk eller text' : 'Hämta från en receptsida'} <small>(valfritt)</small></label>
+      <div class="row" style="flex-wrap:nowrap"><textarea id="eUrl" rows="1" autocomplete="off" placeholder="${D.ai ? 'Klistra in länk eller text' : 'Klistra in länken'}" style="min-height:48px;height:48px;resize:none">${esc(extra && extra.url || '')}</textarea><button type="button" class="btn" data-act="fetchUrl" id="eUrlBtn">Hämta</button></div>
       ${D.ai ? `<div class="row" style="margin-top:8px"><span class="muted" style="font-size:.88rem">eller</span><button type="button" class="btn small" data-act="photoRecipe" id="ePhotoBtn">Fotografera recept</button></div>` : ''}
+      <p class="muted" style="font-size:.88rem;margin:10px 0 0">${clipTip()}</p>
       <div id="eUrlInfo" class="muted" style="font-size:.9rem;margin-top:6px"></div>
     </div>`}
     <form id="editForm" data-id="${esc(r.id || '')}" data-totest="${esc(extra && extra.totestId || '')}">
@@ -1359,13 +1360,29 @@ function serverRun(fn, ...args){
     google.script.run.withSuccessHandler(resolve).withFailureHandler(err => { if (isNoKey(err)) showNoKey(); reject(err); })[fn](...args, KEY);
   });
 }
+/* Instagram, TikTok, YouTube och Facebook släpper inte in appar. Då behövs en skärmbild eller texten. */
+const CLIP_SITES = /(^|[\/.])(instagram\.com|instagr\.am|tiktok\.com|youtube\.com|youtu\.be|facebook\.com|fb\.watch)([\/?#]|$)/i;
+const clipTip = () => D.ai
+  ? '<strong>Instagram, TikTok och andra videor:</strong> länken fungerar inte. Ta en skärmbild där receptet syns och välj den med Fotografera recept, eller kopiera texten och klistra in den här om det går.'
+  : '<strong>Instagram, TikTok och andra videor:</strong> länken fungerar inte. Skriv in receptet själv.';
+/* Bara en länk till ett klipp, eventuellt med några ord från Dela-knappen: svarar länken, annars ''. */
+function clipLink(t){
+  const url = (t.match(/https?:\S+/i) || [''])[0];
+  return CLIP_SITES.test(url) && t.replace(url, '').trim().length < 80 ? url : '';
+}
 const looksLikeUrl = t => /^https?:\S+$/i.test(String(t).trim());
 async function fetchFromUrl(){
   const url = $('#eUrl').value.trim(), info = $('#eUrlInfo'), btn = $('#eUrlBtn');
-  if (!looksLikeUrl(url)) { info.textContent = 'Klistra in hela länken till receptet, den börjar med https.'; $('#eUrl').focus(); return; }
-  btn.disabled = true; btn.textContent = 'Hämtar …'; info.textContent = 'Läser sidan …';
+  const clip = clipLink(url), text = !clip && !looksLikeUrl(url);
+  if (clip) {
+    $('#eSource').value = clip; $('#eUrl').value = '';
+    info.innerHTML = `<span style="color:var(--lingon)">Receptet går inte att hämta från den länken.</span> Gör som i tipset ovanför. Länken är sparad som källa längre ner.`;
+    return;
+  }
+  if (text && (!D.ai || url.length < 40)) { info.textContent = D.ai ? 'Klistra in hela länken, den börjar med https, eller hela receptets text.' : 'Klistra in hela länken till receptet, den börjar med https.'; $('#eUrl').focus(); return; }
+  btn.disabled = true; btn.textContent = 'Hämtar …'; info.textContent = text ? 'Claude läser texten …' : 'Läser sidan …';
   try {
-    fillEditor(await serverRun('fetchRecipe', url), info);
+    fillEditor(await serverRun(text ? 'recipeFromText' : 'fetchRecipe', url), info);
   } catch (err) {
     info.innerHTML = `<span style="color:var(--lingon)">${esc(String(err && err.message || err).replace(/^Error:\s*/, ''))}</span>`;
   }
@@ -1377,7 +1394,7 @@ function fillEditor(r, info){
   set('#eTitle', r.title); set('#eDesc', r.description); set('#eServ', r.servings); set('#eTime', r.time || '');
   /* Fotograferas en drink står taggarna Drink och Dryck kvar, så att receptet hamnar i kategorin Dryck. */
   const tagEl = $('#eTags'), keep = tagEl ? tagEl.value.split(',').map(t => t.trim()).filter(t => ['drink', 'dryck'].includes(t.toLowerCase()) && !r.tags.some(x => x.toLowerCase() === t.toLowerCase())) : [];
-  set('#eTags', [...r.tags, ...keep].join(', ')); drawTagChips(); set('#eIng', r.ingredients.join('\n')); set('#eSteps', r.steps.join('\n')); set('#eNotes', r.notes); if (!(r.source === 'Från foto' && $('#eSource').value.trim())) set('#eSource', r.source);
+  set('#eTags', [...r.tags, ...keep].join(', ')); drawTagChips(); set('#eIng', r.ingredients.join('\n')); set('#eSteps', r.steps.join('\n')); set('#eNotes', r.notes); if (!(['Från foto', 'Från text'].includes(r.source) && $('#eSource').value.trim())) set('#eSource', r.source);
   const form = $('#editForm'); form.dataset.img = r.image || '';
   info.innerHTML = `<span style="color:var(--dill);font-weight:600">Klart: ${r.ingredients.length} ingredienser och ${r.steps.length} steg.</span> Läs igenom och ändra det som behövs innan du sparar.`
     + (r.ai ? ` <strong>Claude har läst av receptet. Kontrollera mängderna extra noga.</strong>` : r.guessed ? ` <strong>Sidan saknar receptformat, så appen har gissat vad som är ingredienser och steg. Kontrollera extra noga.</strong>` : '')
