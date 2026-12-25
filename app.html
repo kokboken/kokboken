@@ -1297,26 +1297,26 @@ function openEditor(r, extra){
   r = r || { title: '', description: '', servings: 4, time: '', tags: [], ingredients: [], steps: [], notes: '', source: '', photos: [] };
   S.detail = null; S.pages = [];
   showDlg(`<h2>${r.id ? 'Redigera recept' : 'Nytt recept'}</h2>
-    ${r.id && !isShelf(r) ? '' : `<div class="card" style="margin:8px 0 4px;padding:12px 14px">
+    <form id="editForm" data-id="${esc(r.id || '')}" data-totest="${esc(extra && extra.totestId || '')}">
+      <label class="f" for="eTitle">Namn</label><input type="text" id="eTitle" required value="${esc(r.title)}">
+      ${r.id && !isShelf(r) ? '' : `<div class="card" style="margin:14px 0 4px;padding:12px 14px">
       <label class="f" for="eUrl" style="margin-top:0">${D.ai ? 'Hämta från en länk eller text' : 'Hämta från en receptsida'} <small>(valfritt)</small></label>
       <div class="row" style="flex-wrap:nowrap"><textarea id="eUrl" rows="1" autocomplete="off" placeholder="${D.ai ? 'Klistra in länk eller text' : 'Klistra in länken'}" style="min-height:48px;height:48px;resize:none">${esc(extra && extra.url || '')}</textarea><button type="button" class="btn" data-act="fetchUrl" id="eUrlBtn">Hämta</button></div>
       ${D.ai ? `<div class="row" style="margin-top:8px"><span class="muted" style="font-size:.88rem">eller</span><button type="button" class="btn small" data-act="photoRecipe" id="ePhotoBtn">Fotografera recept</button></div>` : ''}
       <p class="muted" style="font-size:.88rem;margin:10px 0 0">${clipTip()}</p>
       <div id="eUrlInfo" class="muted" style="font-size:.9rem;margin-top:6px"></div>
     </div>`}
-    <form id="editForm" data-id="${esc(r.id || '')}" data-totest="${esc(extra && extra.totestId || '')}">
-      <label class="ttcheck"><input type="checkbox" id="eTest" ${isTT(r) || (extra && extra.test) || (!r.id && S.tab === 'recipes' && S.tt === 'only') ? 'checked' : ''}>
-        <span><strong>Spara under Att testa</strong><small>Receptet hamnar under Att testa i stället för bland era recept. När ni har lagat det och tryckt "Klart, vi har lagat den" flyttas det till Recept.</small></span></label>
-      <label class="f" for="eTitle">Namn</label><input type="text" id="eTitle" required value="${esc(r.title)}">
       <label class="f" for="eDesc">Kort beskrivning <small>(ursprung, vad som gör rätten)</small></label><input type="text" id="eDesc" value="${esc(r.description)}">
       <div class="row" style="flex-wrap:nowrap"><div style="flex:1"><label class="f" for="eServ">Portioner</label><input type="number" id="eServ" min="1" value="${esc(r.servings || 4)}" inputmode="numeric"></div><div style="flex:1"><label class="f" for="eTime">Minuter</label><input type="number" id="eTime" min="0" value="${esc(r.time || '')}" inputmode="numeric"></div></div>
-      <label class="f" for="eTags">Taggar <small>(med komma emellan, t.ex. indiskt, vardag, gryta)</small></label><input type="text" id="eTags" value="${esc(plainTags(r).join(', '))}"><div class="tagchips" id="eTagChips">${tagChips(plainTags(r).join(', '))}</div>
       <label class="f" for="eIng">Ingredienser <small>(en per rad; en rad som slutar med kolon blir en rubrik, t.ex. Sås:)</small></label><textarea id="eIng" rows="8">${esc(r.ingredients.join('\n'))}</textarea>
       <label class="f" for="eSteps">Gör så här <small>(ett steg per rad)</small></label><textarea id="eSteps" rows="8">${esc(r.steps.join('\n'))}</textarea>
+      <label class="f" for="eTags">Taggar <small>(med komma emellan, t.ex. indiskt, vardag, gryta)</small></label><input type="text" id="eTags" value="${esc(plainTags(r).join(', '))}"><div class="tagchips" id="eTagChips">${tagChips(plainTags(r).join(', '))}</div>
       <label class="f" for="eNotes">Tips</label><textarea id="eNotes" rows="4">${esc(r.notes)}</textarea>
       <label class="f" for="eSource">Källa</label><input type="text" id="eSource" value="${esc(r.source)}">
       ${!r.id || r.book === me().book ? `<div class="row" style="flex-wrap:nowrap"><div style="flex:3"><label class="f" for="eShelf">Bok i bokhyllan <small>(valfritt)</small></label><input type="text" id="eShelf" list="eShelfList" autocomplete="off" value="${esc(r.shelf || '')}"></div><div style="flex:1"><label class="f" for="ePage">Sida</label><input type="text" id="ePage" inputmode="numeric" value="${esc(r.page || '')}"></div></div>${shelfList('eShelfList')}` : ''}
       ${r.id && r.photos.length ? `<label class="f">Bilder</label><div class="photoedit">${r.photos.map((p, i) => `<figure><img src="${photoUrl(p, 240)}" alt=""><figcaption>${i === 0 ? '<span class="muted">Omslag</span>' : `<button type="button" class="link" data-act="cover" data-p="${esc(p)}">Gör till omslag</button>`}<button type="button" class="link" style="color:var(--lingon)" data-act="delPhoto" data-p="${esc(p)}">Ta bort</button></figcaption></figure>`).join('')}</div>` : ''}
+      <label class="ttcheck" style="margin-top:16px"><input type="checkbox" id="eTest" ${isTT(r) || (extra && extra.test) || (!r.id && S.tab === 'recipes' && S.tt === 'only') ? 'checked' : ''}>
+        <span><strong>Spara under Att testa</strong><small>Receptet hamnar under Att testa i stället för bland era recept. När ni har lagat det och tryckt "Klart, vi har lagat den" flyttas det till Recept.</small></span></label>
       <div class="stickybar"><button class="btn primary" type="submit">Spara</button><button class="btn" type="button" data-act="${r.id ? 'open' : 'close'}" data-id="${esc(r.id || '')}">Avbryt</button><span class="spacer"></span>${r.id ? `<button class="btn danger" type="button" data-act="delRecipe" data-id="${esc(r.id)}">Ta bort</button>` : ''}</div>
     </form>`, { editing: r.id || 'new' });
 }
@@ -1391,11 +1391,14 @@ async function fetchFromUrl(){
 /* Fyller i formuläret med ett recept från länk eller foto. */
 function fillEditor(r, info){
   const set = (id, v) => { const el = $(id); if (el && v != null && v !== '') el.value = v; };
-  set('#eTitle', r.title); set('#eDesc', r.description); set('#eServ', r.servings); set('#eTime', r.time || '');
+  /* Har man själv skrivit ett namn på ett nytt recept får det stå kvar. */
+  const form = $('#editForm'), own = $('#eTitle').value.trim();
+  if (form.dataset.id || !own || own === form.dataset.autoTitle) { set('#eTitle', r.title); form.dataset.autoTitle = String(r.title || '').trim(); }
+  set('#eDesc', r.description); set('#eServ', r.servings); set('#eTime', r.time || '');
   /* Fotograferas en drink står taggarna Drink och Dryck kvar, så att receptet hamnar i kategorin Dryck. */
   const tagEl = $('#eTags'), keep = tagEl ? tagEl.value.split(',').map(t => t.trim()).filter(t => ['drink', 'dryck'].includes(t.toLowerCase()) && !r.tags.some(x => x.toLowerCase() === t.toLowerCase())) : [];
   set('#eTags', [...r.tags, ...keep].join(', ')); drawTagChips(); set('#eIng', r.ingredients.join('\n')); set('#eSteps', r.steps.join('\n')); set('#eNotes', r.notes); if (!(['Från foto', 'Från text'].includes(r.source) && $('#eSource').value.trim())) set('#eSource', r.source);
-  const form = $('#editForm'); form.dataset.img = r.image || '';
+  form.dataset.img = r.image || '';
   info.innerHTML = `<span style="color:var(--dill);font-weight:600">Klart: ${r.ingredients.length} ingredienser och ${r.steps.length} steg.</span> Läs igenom och ändra det som behövs innan du sparar.`
     + (r.ai ? ` <strong>Claude har läst av receptet. Kontrollera mängderna extra noga.</strong>` : r.guessed ? ` <strong>Sidan saknar receptformat, så appen har gissat vad som är ingredienser och steg. Kontrollera extra noga.</strong>` : '')
     + (r.image ? `<label class="toggle" style="margin-top:8px"><input type="checkbox" id="eImgKeep" checked><img src="${esc(r.image)}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:6px"> Spara bilden från sidan</label>` : '');
@@ -2038,7 +2041,14 @@ let dlgCtx = {};
 function showDlg(html, ctx){ dlgCtx = ctx || {}; $('#dlgBody').innerHTML = html; if (!dlg.open) dlg.showModal(); }
 function closeDlg(keep){ if (dlg.open) dlg.close(); if (!keep) S.detail = null; dlgCtx = {}; }
 dlg.addEventListener('close', () => { S.detail = null; dlgCtx = {}; });
-dlg.addEventListener('click', e => { if (e.target === dlg) closeDlg(); });
+/* Stänger dialogen, eller går tillbaka till receptet om den öppnades därifrån (dlgCtx.back, Dela ingredienserna). */
+function dismissDlg(){
+  const back = dlgCtx.back;
+  if (!back || !byId(back.detail.id)) { closeDlg(); return; }
+  S.detail = back.detail; dlgCtx = {}; drawDetail(); $('#dlgBody').scrollTop = back.top;
+}
+dlg.addEventListener('cancel', e => { if (dlgCtx.back) { e.preventDefault(); dismissDlg(); } });
+dlg.addEventListener('click', e => { if (e.target === dlg) dismissDlg(); });
 function refreshOpen(){
   if (S.detail && dlg.open) { const b = $('#dlgBody'), y = b.scrollTop; drawDetail(); b.scrollTop = y; }
   if (S.cook && !byId(S.cook.id)) closeCook();
@@ -2150,7 +2160,7 @@ const A = {
   startHome: () => openHomeScreen(),
   homeSaved: () => { try { localStorage.setItem('kokboken-hemskarm', '1'); } catch (e) {} closeDlg(); render(); },
   startDone: () => { try { localStorage.setItem('kokboken-komigang', '1'); } catch (e) {} render(); },
-  close: () => closeDlg(),
+  close: () => dismissDlg(),
   open: el => openRecipe(el.dataset.id),
   ver: el => { const v = S.detail.ver; if (el.dataset.kind === 'season') v.season = el.dataset.k; else v.level = el.dataset.k; S.detail.flash = true; const b = $('#dlgBody'), top = b.scrollTop; drawDetail(); b.scrollTop = top; S.detail.flash = false; },
   versions: () => openVersions(S.detail.id),
@@ -2226,7 +2236,7 @@ const A = {
   importUrl: () => { const url = $('#impText').value.trim(); openEditor(null, { url }); fetchFromUrl(); },
   doImport: async () => { let d; try { d = parseImport($('#impText').value); } catch (e) { return; } const b = $('#impBtn'); b.disabled = true; b.textContent = 'Lägger in …'; try { await call('importData', d); closeDlg(); toast(`Klart! ${d.recipes.length} recept och ${d.totest.length} idéer är inlagda.`); } catch (e) { b.disabled = false; b.textContent = 'Lägg in'; } },
 
-  shareIng: () => { const r = byId(S.detail.id); const f = S.detail.servings / (r.servings || 1); openIngredients([{ title: r.title, lines: versionIng(r, S.detail.ver).map(x => scaleLine(x, f)) }], 'Ingredienser till ' + r.title); },
+  shareIng: () => { const r = byId(S.detail.id), back = { detail: S.detail, top: $('#dlgBody').scrollTop }; const f = S.detail.servings / (r.servings || 1); openIngredients([{ title: r.title, lines: versionIng(r, S.detail.ver).map(x => scaleLine(x, f)) }], 'Ingredienser till ' + r.title); $('#dlgBody').scrollTop = 0; dlgCtx.back = back; },
   smsChecked: () => { const l = checkedLines(); if (!l.length) { toast('Bocka i något först.'); return; } openSms(l.join('\n')); },
   copyChecked: async () => { const l = checkedLines(); if (!l.length) { toast('Bocka i något först.'); return; } toast(await copyText(l.join('\n')) ? 'Kopierat.' : 'Kunde inte kopiera.'); },
 
