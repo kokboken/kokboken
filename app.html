@@ -65,7 +65,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hsec.cath{margin:12px 0 4px}
 .cathead{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:4px 0;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .cathead .arrow{width:1em;color:var(--muted);flex:none}
-/* Nyligen i Recept: en rad som skrollar i sidled. */
+/* En rad kort som skrollar i sidled (Hem). */
 .recent{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
 .recent .rcard{flex:0 0 112px;width:112px}
 .recent .rcard .t{font-size:.88rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -903,9 +903,9 @@ const ICONS = {
   sort: '<svg viewBox="0 0 24 24"><path d="M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5"/></svg>',
   people: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>'
 };
-/* Hem, Recept och Kocken (dec 2026). Säsong är ett filter i Recept, och vad som är i säsong visas i en panel (seasonHtml).
+/* Hem, Recept, Kocken och Säsong (dec 2026). Säsong visar månadens råvaror (seasonHtml), som också finns i panelen Vad är i säsong? i Recept.
  * Kocken visas bara när AI är på. Alla roller har samma flikar. */
-const TABS = [['home','Hem'],['recipes','Recept'],['chef','Kocken']];
+const TABS = [['home','Hem'],['recipes','Recept'],['chef','Kocken'],['season','Säsong']];
 
 function render(){
   if (loaded && T.render == null) { T.render = performance.now(); setTimeout(drawTiming, 0); }
@@ -923,8 +923,8 @@ function render(){
   /* Panelen under rutorna i Recept: skrolläget, de utfällda delarna i filtret och fokus finns kvar när sidan ritas om. */
   const pan = $('#optPanel'), panel = pan && { k: pan.dataset.panel, y: pan.scrollTop }, foc = document.activeElement;
   S.panelParts = panel && panel.k === 'filter' ? [...pan.querySelectorAll('details[open]')].map(d => d.dataset.k) : null;
-  const focSel = foc && foc.closest('#optPanel,.otiles,.hbtns,.toolbar .hbtn') && ['act', 'k', 'v', 'm', 'reccat'].filter(a => foc.dataset[a] != null).map(a => `[data-${a}="${CSS.escape(foc.dataset[a])}"]`).join('');
-  $('#main').innerHTML = ({ home: viewHome, recipes: viewRecipes, chef: viewChef, people: viewPeople })[S.tab]();
+  const focSel = foc && foc.closest('#optPanel,.seasonpage,.otiles,.hbtns,.toolbar .hbtn') && ['act', 'k', 'v', 'm', 'reccat'].filter(a => foc.dataset[a] != null).map(a => `[data-${a}="${CSS.escape(foc.dataset[a])}"]`).join('');
+  $('#main').innerHTML = ({ home: viewHome, recipes: viewRecipes, chef: viewChef, season: viewSeason, people: viewPeople })[S.tab]();
   if (tilesX && $('.otiles')) $('.otiles').scrollLeft = tilesX;
   const focEl = focSel && $('#main ' + focSel); if (focEl) focEl.focus({ preventScroll: true });
   fitPanel();
@@ -1280,7 +1280,7 @@ function searchScore(r, words){
   }
   return s;
 }
-/* Nyligen i Recept: det man senast öppnade i den här telefonen (localStorage kokboken-nyligen) och det som lagats de senaste tre veckorna. */
+/* Senast öppnat på Hem: det man senast öppnade i den här telefonen (localStorage kokboken-nyligen) och det som lagats de senaste tre veckorna. */
 const RECENT_KEY = 'kokboken-nyligen', RECENT_MAX = 10;
 function rememberOpened(id){
   try { let a = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); if (!Array.isArray(a)) a = []; a = a.filter(x => x !== id); a.unshift(id); localStorage.setItem(RECENT_KEY, JSON.stringify(a.slice(0, 30))); } catch (e) {}
@@ -1293,9 +1293,6 @@ function recentRecipes(list){
   return [...new Set(ids.concat(cooked))].map(id => byIdIn.get(id)).filter(Boolean).slice(0, RECENT_MAX);
 }
 /* En rad kort att bläddra i sidled. meta = raden under namnet. */
-function recentRow(rs, title, link, meta){
-  return `<div class="rowhead"><h3 class="hsec">${title || 'Nyligen'}</h3>${link || ''}</div>${cardRow(rs, meta)}`;
-}
 function cardRow(rs, meta){
   return `<div class="recent">${rs.map(r => `<button class="rcard" data-act="open" data-id="${esc(r.id)}">${pic(r) ? `<img src="${photoUrl(pic(r), 300)}" alt="" loading="lazy">` : `<span class="ph ${tint(r.title)}" aria-hidden="true">${esc(r.title.slice(0, 1))}</span>`}${favMark(r, 'rstar')}<span class="t">${esc(r.title)}</span>${meta ? `<span class="m">${esc(meta(r))}</span>` : ''}</button>`).join('')}</div>`;
 }
@@ -1322,9 +1319,6 @@ function listItems(){
     .sort((a, b) => (P.sort === 'fav' ? (isFav(b) ? 1 : 0) - (isFav(a) ? 1 : 0) : 0) || a.title.localeCompare(b.title, 'sv'));
   /* Med sökning kommer recept med orden i namnet först, sedan taggar och sist ingredienser och beskrivning. */
   if (q) recs = recs.map((r, i) => ({ r, i, s: searchScore(r, words) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s || a.i - b.i).map(x => x.r);
-  /* Nyligen visas överst när man varken söker eller filtrerar. */
-  const recent = !q && tt !== 'only' && !activeFilters() && !S.fav && !S.lunch && !S.shelf ? recentRecipes(base) : [];
-  const top = recent.length ? recentRow(recent) + `<h3 class="hsec">Alla recept</h3>` : '';
   /* Dolda kategorier (Sortera och visa) syns ändå när man söker eller trycker på Visa dem. */
   const hidden = q || S.showHidden ? [] : recs.filter(r => P.hide.includes(categoryOf(r)));
   if (hidden.length) recs = recs.filter(r => !hidden.includes(r));
@@ -1339,12 +1333,12 @@ function listItems(){
   const groupIdeas = (i) => i === groups.length - 1 ? ideas : [];
   /* Med Kategorier går varje kategori att fälla ihop med ett tryck på rubriken (sparas i telefonen). När man söker är alla utfällda. */
   const folded = name => !!name && !q && P.fold.includes(name);
-  const head = (name, i) => name ? `<h3 class="hsec cath"${i === 0 && !top ? ' style="margin-top:0"' : ''}><button class="cathead" data-act="catFold" data-c="${esc(name)}" aria-expanded="${!folded(name)}"><span class="arrow" aria-hidden="true">${folded(name) ? '▸' : '▾'}</span>${esc(name)} <span class="muted">${groups[i][1].length + groupIdeas(i).length}</span></button></h3>` : '';
+  const head = (name, i) => name ? `<h3 class="hsec cath"${i === 0 ? ' style="margin-top:0"' : ''}><button class="cathead" data-act="catFold" data-c="${esc(name)}" aria-expanded="${!folded(name)}"><span class="arrow" aria-hidden="true">${folded(name) ? '▸' : '▾'}</span>${esc(name)} <span class="muted">${groups[i][1].length + groupIdeas(i).length}</span></button></h3>` : '';
   if (S.view === 'grid') {
-    return top + groups.map(([name, rs], i) => folded(name) ? head(name, i) : `${head(name, i)}<div class="rgrid">${rs.map(gridCard).join('')}
+    return groups.map(([name, rs], i) => folded(name) ? head(name, i) : `${head(name, i)}<div class="rgrid">${rs.map(gridCard).join('')}
       ${groupIdeas(i).map(x => `<button class="rcard idea-card" data-act="openIdea" data-id="${esc(x.id)}"><span class="ph" aria-hidden="true">☆</span>${badge}<span class="t">${esc(x.title)}</span><span class="m">Idé</span></button>`).join('')}</div>`).join('') + hiddenNote;
   }
-  return top + groups.map(([name, rs], i) => folded(name) ? head(name, i) : `${head(name, i)}<ul class="index">${rs.map(r => {
+  return groups.map(([name, rs], i) => folded(name) ? head(name, i) : `${head(name, i)}<ul class="index">${rs.map(r => {
     const meta = isShelf(r) ? [shelfWhere(r), plainTags(r).slice(0, 2).join(', ')].filter(Boolean).join(' · ') : [r.time && `${r.time} min`, plainTags(r).slice(0, 3).join(', '), r.cookedCount ? `lagad ${r.cookedCount} ${r.cookedCount === 1 ? 'gång' : 'gånger'}` : ''].filter(Boolean).join(' · ');
     return `<li><button class="entry" data-act="open" data-id="${esc(r.id)}">${thumbHtml(r)}<span class="t">${esc(r.title)}${isTT(r) ? ' ' + badge : ''}</span>${favMark(r, 'star')}<span class="m">${esc(meta)}</span></button></li>`;
   }).join('')}${groupIdeas(i).map(x => `<li><button class="entry" data-act="openIdea" data-id="${esc(x.id)}"><span class="thumb" aria-hidden="true">☆</span><span class="t">${esc(x.title)} ${badge}</span><span class="m">${esc(x.description || 'Idé')}</span></button></li>`).join('')}</ul>`).join('') + hiddenNote;
@@ -1376,13 +1370,13 @@ function openHelp(){
   const sec = (h, p) => `<h3>${h}</h3><p>${p}</p>`;
   const reader = isReader();
   showDlg(`<h2>Så fungerar Kokboken</h2><div class="help">
-    ${sec('Hitta recept', 'Sök på flera ord i vilken ordning som helst, t.ex. kyckling kokos. Överst i Recept står Nyligen: det du senast har öppnat och det som lagats de senaste veckorna. Filter och Sortera ligger bredvid rubriken och fäller ut en panel över recepten, och listan ändras direkt när du väljer. Tryck utanför panelen för att stänga. Under Sortera kan du välja Kategorier, och då fäller du ihop en kategori genom att trycka på rubriken.')}
+    ${sec('Hitta recept', 'Sök på flera ord i vilken ordning som helst, t.ex. kyckling kokos. Det du senast har öppnat ligger på Hem. Filter och Sortera ligger bredvid rubriken och fäller ut en panel över recepten, och listan ändras direkt när du väljer. Tryck utanför panelen för att stänga. Under Sortera kan du välja Kategorier, och då fäller du ihop en kategori genom att trycka på rubriken.')}
     ${sec('Recept', reader ?'Här finns kokbokens recept. Sök, filtrera och sortera överst. Öppna ett recept för att se ingredienser och steg, ändra antal portioner eller laga det steg för steg med Laga nu.' : 'Här finns era recept. Lägg till med Nytt recept: skriv in, fotografera ett recept eller hämta från en länk. Finns det andra kokböcker att läsa byter du med knappen Kokbok bredvid sökrutan, och kan spara deras recept i er egen.')}
     ${sec('Favoriter', 'Hjärtat ' + HEART + ' visar de recept ni tycker allra bäst om. Med knappen Favoriter i Recept ser du bara dem.' + (reader ? '' : ' Tryck på hjärtat bredvid Laga nu i ett recept för att göra det till favorit, och en gång till för att ta bort det.'))}
     ${sec('Bra matlåda', 'Rätter som blir bra matlåda. Med knappen Matlåda i Recept ser du bara dem.' + (reader ? '' : ' Tryck på lådan bredvid hjärtat i ett recept för att märka det.'))}
     ${sec('Laga nu', 'Stor text och avbockning, och under varje steg står ingredienserna som behövs. Står det en tid i steget kan du starta en timer. Skärmen hålls tänd.' + (reader ? '' : ' När ni är klara kan ni skriva en anteckning till nästa gång, och den hamnar under Tips i receptet.') + (reader ? ' Med Ingredienser skickar du det du behöver köpa som sms eller kopierar det.' : ' Under ⋯ i ett recept skickar Dela ingredienserna det du behöver köpa som sms, eller kopierar det.'))}
     ${reader ? '' : sec('Att testa', 'Recept eller idéer ni vill prova. De visas för sig. Tryck på Lägg till som recept i receptet för att flytta det till Recept. Det flyttas också när ni har lagat det och tryckt Klart, vi har lagat den.')}
-    ${sec('I säsong', 'En rätt räknas som i säsong när en av dess huvudråvaror är det. Citron, morötter, potatis och räkor räknas bara om de står i receptets namn, och örter och lök aldrig ensamma. Under Vad är i säsong? i Recept ser du månadens råvaror.')}
+    ${sec('I säsong', 'En rätt räknas som i säsong när en av dess huvudråvaror är det. Citron, morötter, potatis och räkor räknas bara om de står i receptets namn, och örter och lök aldrig ensamma. I fliken Säsong ser du månadens råvaror.')}
     ${reader ? '' : sec('I bokhyllan', 'Har ni kokböcker hemma kan ni fotografera registret, så hamnar bokens recept i appen med sidnummer. När ni lagar ett kan ni fotografera sidan, så blir det ett riktigt recept. Under Bibliotek visas böckerna med omslag, och ett tryck på en bok visar dess recept.')}
     ${D.ai ? sec('Fråga kocken', 'Bolla idéer, fråga om ersättningar eller vad ni kan laga med det ni har. Kocken känner till kokbokens recept och säsongen.' + (reader ? '' : ' Under din initial, Kockens stil, berättar ni vad ni gillar, så svarar kocken på ert sätt.')) : ''}
     ${sec('Hem', 'Skriv i rutan för att söka bland recepten' + (reader ? '' : ' och i era böcker') + '.' + (D.ai ? ' Är det en fråga trycker du på Fråga kocken, så svarar kocken i fliken Kocken.' : '') + ' Under rutan står recepten du har öppnat senast, favoriterna, det som är klart på 30 minuter, bra matlådor och huvudrätterna. Tryck på en rubrik för att fälla ihop eller ut den. Med reglagen överst väljer du vad som visas.')}
@@ -1407,8 +1401,6 @@ function openMenu(){
 function openRecipe(id, ver){
   const r = byId(id); if (!r) return;
   rememberOpened(id);
-  /* Står Nyligen redan i listan uppdateras den direkt. Annars kommer den vid nästa visning, så att listan inte hoppar. */
-  if (S.tab === 'recipes' && $('.recent') && $('#list')) $('#list').innerHTML = listItems();
   S.detail = { id, servings: r.servings, photo: 0, ver: ver || defaultVer(r) };
   drawDetail(); $('#dlgBody').scrollTop = 0;
 }
@@ -2017,7 +2009,9 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ================= Säsong ================= */
-/* Vad som är i säsong (förr fliken Säsong): råvarorna och tipset per månad, i en panel under rutorna i Recept. */
+/* Fliken Säsong. */
+function viewSeason(){ return `<div class="seasonpage"><h2 class="sec">I säsong i ${MONTHS[S.month - 1]}</h2>${seasonHtml()}</div>`; }
+/* Vad som är i säsong: råvarorna och tipset per månad, i fliken Säsong och i en panel under rutorna i Recept. */
 function seasonHtml(){
   const m = S.month, rows = seasonFor(m), now = m === thisMonth();
   const tips = (rows.find(r => r.tips) || {}).tips;
@@ -2025,7 +2019,7 @@ function seasonHtml(){
     <div class="months">${MONTHS_SHORT.map((n, i) => `<button class="chip" data-act="month" data-m="${i + 1}" aria-pressed="${m === i + 1}">${n}${i + 1 === thisMonth() ? ' •' : ''}</button>`).join('')}</div>
     ${tips ? `<div class="tipcard">${esc(tips)}</div>` : ''}
     ${rows.length ? `<div class="seasongrid">${rows.map(s => `<section class="card"><h3>${esc(s.category)}</h3><div class="produce">${s.items.map(it => { const [a, b] = it.split('('); return `<span>${esc(a.trim())}${b ? ` <small>(${esc(b)}</small>` : ''}</span>`; }).join('')}</div></section>`).join('')}</div>` : `<div class="empty">Ingen säsongsdata för den här månaden.</div>`}
-    ${now && !S.f.arstid.has('I säsong nu') ? '<button class="btn primary" style="margin-top:14px" data-act="seasonRecipes">Visa recept i säsong</button>' : ''}`;
+    ${now && (S.tab === 'season' || !S.f.arstid.has('I säsong nu')) ? '<button class="btn primary" style="margin-top:14px" data-act="seasonRecipes">Visa recept i säsong</button>' : ''}`;
 }
 
 /* ================= Dela ingredienserna ================= */
@@ -2286,7 +2280,7 @@ document.addEventListener('keydown', e => { if (!viewer.open) return; if (e.key 
 /* ================= Händelser ================= */
 const A = {
   reload: () => { $('#main').innerHTML = '<div class="loading">Hämtar kokboken …</div>'; load(); },
-  tab: el => { closeDlg(); if (el.dataset.tab === 'chef') { openChefTab(); return; } S.tab = el.dataset.tab; S.panel = ''; if (S.tab === 'home') S.homeQ = ''; render(); window.scrollTo(0, 0); },
+  tab: el => { closeDlg(); if (el.dataset.tab === 'chef') { openChefTab(); return; } S.tab = el.dataset.tab; S.panel = ''; if (S.tab === 'season') S.month = thisMonth(); if (S.tab === 'home') S.homeQ = ''; render(); window.scrollTo(0, 0); },
   menu: () => openMenu(),
   addMenu: () => { if ($('.otiles')) togglePanel('add'); else openAddMenu(); },
   panelClose: () => { S.panel = ''; render(); },
