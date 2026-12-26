@@ -262,6 +262,7 @@ a.btn{text-decoration:none;color:var(--ink)}
 .morepanel{margin:-8px 0 18px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 
 .moreitems{display:flex;gap:8px;flex-wrap:wrap}
+.langbtn{font-weight:700;font-size:.87rem;color:inherit}
 .iconbtn.dots{font-size:1.4rem;line-height:1;width:48px;height:48px}
 
 /* Idéer */
@@ -417,6 +418,8 @@ nav.tabs{box-shadow:0 -4px 18px rgba(58,42,32,.06);border-top-color:transparent}
 .ophead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;background:var(--surface)}
 .ophead h3{margin:0;font-family:var(--serif);font-weight:400;font-size:1.25rem}
 .ophead .link{min-height:44px;padding:4px 6px}
+/* Välj kokbok är bara så bred som namnen kräver, och fitPanel lägger den under knappen Kokbok. */
+.optpanel[data-panel="book"]{right:auto;width:max-content;min-width:min(230px,100%);max-width:100%}
 .optpanel .menulist{margin-top:0}
 .optpanel .months{margin-top:4px}
 .optpanel .seasongrid .card{padding:12px}
@@ -509,6 +512,884 @@ window.__kbErr = function (msg) {
 };
 window.addEventListener('error', function (e) { window.__kbErr('Fel i appen: ' + e.message + ' (rad ' + e.lineno + ')'); });
 </script>
+<script>
+/* Appens texter på franska: txt = svensk text till fransk ({0} = vad som helst, {n0} = tal, {l0} = lista), tags = taggar, food = franska råvaror till svenska.
+ * Ny eller ändrad text i appen ska läggas till här; node verktyg/kolla-franska.mjs visar vad som saknas. Används av tr() i skriptet nedan. */
+window.KB_FR = {
+tags: {
+'Italien': 'Italie',
+'Frankrike': 'France',
+'Spanien': 'Espagne',
+'Portugal': 'Portugal',
+'Grekland': 'Grèce',
+'Turkiet': 'Turquie',
+'Libanon': 'Liban',
+'Syrien': 'Syrie',
+'Israel': 'Israël',
+'Iran': 'Iran',
+'Georgien': 'Géorgie',
+'Marocko': 'Maroc',
+'Nordafrika': 'Afrique du Nord',
+'Etiopien': 'Éthiopie',
+'Mellanöstern': 'Moyen-Orient',
+'Indien': 'Inde',
+'Pakistan': 'Pakistan',
+'Sri Lanka': 'Sri Lanka',
+'Thailand': 'Thaïlande',
+'Vietnam': 'Vietnam',
+'Kina': 'Chine',
+'Japan': 'Japon',
+'Korea': 'Corée',
+'Indonesien': 'Indonésie',
+'Malaysia': 'Malaisie',
+'Mexiko': 'Mexique',
+'Peru': 'Pérou',
+'Brasilien': 'Brésil',
+'Karibien': 'Caraïbes',
+'USA': 'États-Unis',
+'Storbritannien': 'Royaume-Uni',
+'Tyskland': 'Allemagne',
+'Polen': 'Pologne',
+'Ryssland': 'Russie',
+'Sverige': 'Suède',
+'Norden': 'Pays nordiques',
+'Danmark': 'Danemark',
+'Norge': 'Norvège',
+'Asien': 'Asie',
+'Afghanistan': 'Afghanistan',
+'Kurdistan': 'Kurdistan',
+'Irak': 'Irak',
+'Egypten': 'Égypte',
+'Huvudrätt': 'Plat principal',
+'Frukost': 'Petit-déjeuner',
+'Brunch': 'Brunch',
+'Lunch': 'Déjeuner',
+'Middag': 'Dîner',
+'Vardag': 'Semaine',
+'Helg': 'Week-end',
+'Fest': 'Fête',
+'Förrätt': 'Entrée',
+'Efterrätt': 'Dessert',
+'Bakat': 'Pâtisserie et pain',
+'Mellanmål': 'Collation',
+'Tillbehör': 'Accompagnement',
+'Plockmat': 'Apéritif',
+'Matlåda': 'Lunch box',
+'Fika': 'Goûter',
+'Soppa': 'Soupe',
+'Gryta': 'Mijoté',
+'Curry': 'Curry',
+'Pasta': 'Pâtes',
+'Sallad': 'Salade',
+'Pizza': 'Pizza',
+'Paj': 'Tarte salée',
+'Wok': 'Wok',
+'Gratäng': 'Gratin',
+'Risotto': 'Risotto',
+'Bowl': 'Bol',
+'Nudlar': 'Nouilles',
+'Dal': 'Dal',
+'Tacos': 'Tacos',
+'Burgare': 'Burger',
+'Bröd': 'Pain',
+'Pannkakor': 'Crêpes',
+'Ugnsrätt': 'Plat au four',
+'Biffar': 'Galettes',
+'Stuvning': 'Plat en sauce',
+'Omelett': 'Omelette',
+'Vår': 'Printemps',
+'Sommar': 'Été',
+'Höst': 'Automne',
+'Vinter': 'Hiver',
+'Jul': 'Noël',
+'Påsk': 'Pâques',
+'I säsong nu': 'De saison en ce moment',
+'Tofu': 'Tofu',
+'Tempeh': 'Tempeh',
+'Halloumi': 'Halloumi',
+'Fetaost': 'Feta',
+'Parmesan': 'Parmesan',
+'Mozzarella': 'Mozzarella',
+'Ägg': 'Œufs',
+'Kikärtor': 'Pois chiches',
+'Linser': 'Lentilles',
+'Bönor': 'Haricots',
+'Svamp': 'Champignons',
+'Pumpa': 'Courge',
+'Potatis': 'Pommes de terre',
+'Sötpotatis': 'Patate douce',
+'Kål': 'Chou',
+'Blomkål': 'Chou-fleur',
+'Broccoli': 'Brocoli',
+'Spenat': 'Épinards',
+'Aubergine': 'Aubergine',
+'Zucchini': 'Courgette',
+'Tomat': 'Tomate',
+'Purjolök': 'Poireau',
+'Sparris': 'Asperges',
+'Majs': 'Maïs',
+'Rödbetor': 'Betteraves',
+'Morötter': 'Carottes',
+'Avokado': 'Avocat',
+'Kokos': 'Noix de coco',
+'Quinoa': 'Quinoa',
+'Bulgur': 'Boulgour',
+'Couscous': 'Couscous',
+'Polenta': 'Polenta',
+'Gnocchi': 'Gnocchis',
+'Räkor': 'Crevettes',
+'Lax': 'Saumon',
+'Torsk': 'Cabillaud',
+'Fisk': 'Poisson',
+'Såser': 'Sauces',
+'Baser': 'Préparations de base',
+'Dryck': 'Boisson',
+'Drink': 'Cocktail',
+'Övrigt': 'Autres',
+'Sås': 'Sauce',
+'Buljong': 'Bouillon',
+'Fond': 'Fond',
+'Krydda': 'Épice',
+'Deg': 'Pâte',
+'Grundrecept': 'Recette de base',
+'Dressing': 'Vinaigrette',
+'Marinad': 'Marinade',
+'Inlagt': 'Mariné',
+'Pickles': 'Pickles',
+'Glass': 'Glace',
+'Kaka': 'Gâteau',
+'Tårta': 'Entremets',
+'Skaldjur': 'Fruits de mer',
+'Grönsaker': 'Légumes',
+'Vegetariskt': 'Végétarien',
+'Vegetarisk': 'Végétarien',
+'Veganskt': 'Végétalien',
+'Vegansk': 'Végétalien',
+'Glutenfritt': 'Sans gluten',
+'Laktosfritt': 'Sans lactose',
+'Pescetariskt': 'Pescétarien',
+'Äter allt': 'Mange de tout',
+'Italienskt': 'Italienne',
+'Franskt': 'Française',
+'Spanskt': 'Espagnole',
+'Grekiskt': 'Grecque',
+'Indiskt': 'Indienne',
+'Thailändskt': 'Thaïlandaise',
+'Vietnamesiskt': 'Vietnamienne',
+'Kinesiskt': 'Chinoise',
+'Japanskt': 'Japonaise',
+'Koreanskt': 'Coréenne',
+'Mexikanskt': 'Mexicaine',
+'Svensk husmanskost': 'Cuisine traditionnelle suédoise',
+'Nordafrikanskt': 'Nord-africaine',
+'Att testa': 'À tester'
+},
+txt: {
+'Avsnitt': 'Rubriques',
+'Stäng': 'Fermer',
+'Avbryt': 'Annuler',
+'Ja': 'Oui',
+'Bild': 'Photo',
+'Bild {n0}': 'Photo {0}',
+'Stäng bilden': 'Fermer la photo',
+'Föregående bild': 'Photo précédente',
+'Nästa bild': 'Photo suivante',
+'Matlagningsläge': 'Mode cuisine',
+'Hämtar kokboken …': 'Chargement du livre de recettes…',
+'Kokboken kunde inte starta.': 'Kokboken n’a pas pu démarrer.',
+'Kokboken kunde inte hämtas.': 'Impossible de charger Kokboken.',
+'Är du inloggad på flera Google-konton i webbläsaren? Prova att öppna länken i ett privat fönster, eller logga ut från de andra kontona.': 'Êtes-vous connecté à plusieurs comptes Google dans ce navigateur ? Essayez d’ouvrir le lien dans une fenêtre privée, ou déconnectez les autres comptes.',
+'Försök igen': 'Réessayer',
+'Den svarar inte.': 'Pas de réponse.',
+'Felmeddelande: {0}': 'Message d’erreur : {0}',
+'Något gick fel: {0}': 'Un problème est survenu : {0}',
+'Be Victor eller Lovisa om din länk.': 'Demandez votre lien à Victor ou Lovisa.',
+'Sparar …': 'Enregistrement…',
+'Hem': 'Accueil',
+'Recept': 'Recettes',
+'Kocken': 'Le chef',
+'Säsong': 'Saison',
+'januari': 'janvier',
+'februari': 'février',
+'mars': 'mars',
+'april': 'avril',
+'maj': 'mai',
+'juni': 'juin',
+'juli': 'juillet',
+'augusti': 'août',
+'september': 'septembre',
+'oktober': 'octobre',
+'november': 'novembre',
+'december': 'décembre',
+'Jan': 'Janv.',
+'Feb': 'Févr.',
+'Mar': 'Mars',
+'Apr': 'Avr.',
+'Maj': 'Mai',
+'Jun': 'Juin',
+'Jul': 'Juil.',
+'Aug': 'Août',
+'Sep': 'Sept.',
+'Okt': 'Oct.',
+'Nov': 'Nov.',
+'Dec': 'Déc.',
+'{0} •': '{0} •',
+'{0} ✕': '{0} ✕',
+'Admin': 'Administrateur',
+'Kan ändra': 'Peut modifier',
+'Kan bara läsa': 'Lecture seule',
+'Favorit': 'Favori',
+'Favoriter': 'Favoris',
+'Matlåda': 'Lunch box',
+'Att testa': 'À tester',
+'I bokhyllan': 'Dans la bibliothèque',
+'s. {0}': 'p. {0}',
+'Byts': 'Remplacé',
+'Ny': 'Nouveau',
+'ny': 'nouveau',
+'Tas bort': 'Supprimé',
+'Lägg Kokboken på hemskärmen': 'Ajouter Kokboken à l’écran d’accueil',
+'Då får Kokboken en egen ikon och öppnas som en app, utan webbläsarens adressrad.': 'Kokboken aura alors sa propre icône et s’ouvrira comme une application, sans la barre d’adresse du navigateur.',
+'iPhone:': 'iPhone :',
+'Android:': 'Android :',
+'öppna länken i Safari, tryck på Dela-ikonen': 'ouvrez le lien dans Safari, touchez l’icône Partager',
+'och välj': 'et choisissez',
+'Lägg till på hemskärmen': 'Sur l’écran d’accueil',
+'öppna länken i Chrome, tryck på menyn': 'ouvrez le lien dans Chrome, touchez le menu',
+'Lägg till på startskärmen': 'Ajouter à l’écran d’accueil',
+'Använd er egen länk, så att Kokboken vet vem ni är.': 'Utilisez votre propre lien, pour que Kokboken sache qui vous êtes.',
+'Klart': 'C’est fait',
+'Senare': 'Plus tard',
+'Välj ur {0}': 'Choisir dans « {0} »',
+'Öppna ett recept och tryck på Spara i min kokbok': 'Ouvrez une recette et touchez Enregistrer dans mon livre',
+'Senast öppnat': 'Ouvertes récemment',
+'Klart på 30 minuter': 'Prêt en 30 minutes',
+'Bra matlådor': 'Bien en lunch box',
+'I säsong': 'De saison',
+'Huvudrätter': 'Plats principaux',
+'Visa på Hem': 'Afficher sur l’accueil',
+'Bocka ur det du inte vill se. En del utan recept visas inte.': 'Décochez ce que vous ne voulez pas voir. Une rubrique sans recette n’apparaît pas.',
+'Klar': 'Terminé',
+'Visa alla': 'Tout voir',
+'Recepten ni öppnar visas här.': 'Les recettes que vous ouvrez apparaîtront ici.',
+'Inget är valt. Tryck på reglagen överst för att välja vad som ska visas.': 'Rien n’est sélectionné. Touchez les réglages en haut pour choisir ce qui s’affiche.',
+'ur {0}': 'dans « {0} »',
+'Fråga kocken: ”{0}”': 'Demander au chef : « {0} »',
+'Era recept': 'Vos recettes',
+'I era böcker': 'Dans vos livres',
+'Inga recept matchar.': 'Aucune recette ne correspond.',
+'Inga recept matchar. Prova att fråga kocken.': 'Aucune recette ne correspond. Essayez de demander au chef.',
+'Spara ert första recept': 'Enregistrer votre première recette',
+'Lär kocken känna er': 'Présentez-vous au chef',
+'Kom igång': 'Pour commencer',
+'{n0} av {n1} klart': '{0} sur {1} faits',
+'Hjälp': 'Aide',
+'Stäng Kom igång': 'Fermer Pour commencer',
+'Välj vad som visas på Hem': 'Choisir ce qui s’affiche sur l’accueil',
+'Meny för {0}': 'Menu de {0}',
+'Vad blir det i dag?': 'On mange quoi aujourd’hui ?',
+'Sök eller fråga': 'Rechercher ou demander',
+'Sök recept': 'Rechercher une recette',
+'Sök recept eller fråga kocken': 'Rechercher une recette ou demander au chef',
+'Töm rutan': 'Vider le champ',
+'Land': 'Pays',
+'Måltid': 'Repas',
+'Typ av rätt': 'Type de plat',
+'Ingrediens': 'Ingrédient',
+'Årstid': 'Saison',
+'Övrigt': 'Autres',
+'Ta bort {0}': 'Retirer {0}',
+'Val för recepten': 'Options des recettes',
+'Nytt recept': 'Nouvelle recette',
+'Recept med råvaror som är i säsong i {0}.': 'Recettes avec des produits de saison en {0}.',
+'Vad är i säsong?': 'Quels sont les produits de saison ?',
+'Vad är i säsong nu?': 'Quels sont les produits de saison ?',
+'Rensa': 'Effacer',
+'Lägg till': 'Ajouter',
+'Filter': 'Filtres',
+'Sortera och visa': 'Trier et afficher',
+'Välj kokbok': 'Choisir un livre',
+'I säsong i {0}': 'De saison en {0}',
+'{n0} recept': '{0} recettes',
+'Välj ett eller flera. Inom en kategori räcker det att ett stämmer.': 'Choisissez une ou plusieurs options. Dans une catégorie, il suffit qu’une seule corresponde.',
+'Kokbok': 'Livre',
+'Byt kokbok. Nu visas {0}': 'Changer de livre. Affiché : {0}',
+'Sortera': 'Trier',
+'Lista': 'Liste',
+'Rutnät': 'Grille',
+'Visa som lista': 'Afficher en liste',
+'Visa som rutnät': 'Afficher en grille',
+'Du kan ändra här eftersom du är admin.': 'Vous pouvez modifier ce livre en tant qu’administrateur.',
+'Här kan du läsa.': 'Vous pouvez lire ce livre.',
+'Här kan du läsa. Öppna ett recept och tryck på Spara i min kokbok för att få en egen kopia.': 'Vous pouvez lire ce livre. Ouvrez une recette et touchez Enregistrer dans mon livre pour en avoir votre copie.',
+'Inget att testa än. Tryck på ＋, välj': 'Rien à tester pour l’instant. Touchez ＋, choisissez',
+'och spara med': 'et enregistrez avec',
+'Spara i Att testa': 'Enregistrer dans À tester',
+'Sök bland att testa': 'Rechercher dans À tester',
+'Sök rätt, ingrediens eller tagg': 'Plat, ingrédient ou étiquette',
+'Här samlar ni era recept': 'Rassemblez ici vos recettes',
+'Skriv in ett, fotografera ett ur en bok eller hämta ett från en länk.': 'Saisissez une recette, photographiez-en une dans un livre ou importez-la depuis un lien.',
+'Lägg till ditt första recept': 'Ajouter votre première recette',
+'Titta i {0}': 'Parcourir « {0} »',
+'Recept du gillar där kan du spara i din egen kokbok.': 'Vous pouvez enregistrer dans votre livre les recettes qui vous plaisent.',
+'Inga recept ännu.': 'Aucune recette pour l’instant.',
+'Den här kokboken är tom än så länge.': 'Ce livre est encore vide.',
+'Läs in en bok': 'Ajouter un livre',
+'Läs in fler sidor': 'Ajouter des pages',
+'Byt omslag': 'Changer la couverture',
+'Lägg till omslag': 'Ajouter une couverture',
+'Bibliotek': 'Bibliothèque',
+'Favoriter först': 'Favoris d’abord',
+'A–Ö': 'A–Z',
+'Kategorier': 'Catégories',
+'Visa i receptlistan': 'Afficher dans la liste',
+'Bocka ur det du inte vill se bland recepten, t.ex. tillbehör och såser. De finns kvar och syns när du söker. Valet sparas i den här telefonen.': 'Décochez ce que vous ne voulez pas voir, par exemple les accompagnements et les sauces. Ces recettes sont conservées et apparaissent dans les recherches. Le choix est enregistré sur ce téléphone.',
+'{n0} recept visas inte ({l1}).': '{0} recettes masquées ({1}).',
+'Visa dem': 'Les afficher',
+'Idéer att testa': 'Idées à tester',
+'Idé': 'Idée',
+'lagad {n0} gång': 'cuisiné {0} fois',
+'lagad {n0} gånger': 'cuisiné {0} fois',
+'Gör till recept': 'Transformer en recette',
+'Ta bort': 'Supprimer',
+'Skriv in det själv eller hämta det från en länk': 'Saisissez-la vous-même ou importez-la depuis un lien',
+'Fotografera recept': 'Photographier une recette',
+'Ta en bild på ett recept i en bok eller på ett papper, så fyller kocken i det': 'Photographiez une recette dans un livre ou sur papier, et le chef remplit le formulaire',
+'Läs in register': 'Importer un index',
+'Fotografera registret i en kokbok hemma, så hamnar recepten under I bokhyllan': 'Photographiez l’index d’un livre que vous avez chez vous, et les recettes apparaîtront dans la bibliothèque',
+'Fråga kocken': 'Demander au chef',
+'Kom fram till en rätt tillsammans och spara den': 'Trouvez un plat ensemble et enregistrez-le',
+'Så fungerar Kokboken': 'Comment fonctionne Kokboken',
+'Hitta recept': 'Trouver une recette',
+'Sök på flera ord i vilken ordning som helst, t.ex. kyckling kokos. Det du senast har öppnat ligger på Hem. Filter och Sortera ligger bredvid rubriken och fäller ut en panel över recepten, och listan ändras direkt när du väljer. Tryck utanför panelen för att stänga. Under Sortera kan du välja Kategorier, och då fäller du ihop en kategori genom att trycka på rubriken.': 'Cherchez avec plusieurs mots, dans n’importe quel ordre, par exemple poulet coco. Les dernières recettes ouvertes sont sur l’accueil. Filtres et Trier, à côté du titre, ouvrent un panneau au-dessus des recettes, et la liste change dès que vous choisissez. Touchez en dehors du panneau pour le fermer. Sous Trier, vous pouvez choisir Catégories, puis replier une catégorie en touchant son titre.',
+'Här finns kokbokens recept. Sök, filtrera och sortera överst. Öppna ett recept för att se ingredienser och steg, ändra antal portioner eller laga det steg för steg med Laga nu.': 'Voici les recettes du livre. Cherchez, filtrez et triez en haut de la page. Ouvrez une recette pour voir les ingrédients et les étapes, changer le nombre de portions ou la suivre pas à pas avec Cuisiner.',
+'Här finns era recept. Lägg till med Nytt recept: skriv in, fotografera ett recept eller hämta från en länk. Finns det andra kokböcker att läsa byter du med knappen Kokbok bredvid sökrutan, och kan spara deras recept i er egen.': 'Voici vos recettes. Ajoutez-en avec Nouvelle recette : saisie, photo ou lien. S’il y a d’autres livres à lire, changez avec le bouton Livre à côté de la recherche ; vous pouvez enregistrer leurs recettes dans le vôtre.',
+'Hjärtat ♥ visar de recept ni tycker allra bäst om. Med knappen Favoriter i Recept ser du bara dem.': 'Le cœur ♥ indique vos recettes préférées. Le bouton Favoris dans Recettes n’affiche qu’elles.',
+'Tryck på hjärtat bredvid Laga nu i ett recept för att göra det till favorit, och en gång till för att ta bort det.': 'Dans une recette, touchez le cœur à côté de Cuisiner pour l’ajouter aux favoris, et une nouvelle fois pour la retirer.',
+'Bra matlåda': 'Bien en lunch box',
+'Rätter som blir bra matlåda. Med knappen Matlåda i Recept ser du bara dem.': 'Les plats qui s’emportent bien. Le bouton Lunch box dans Recettes n’affiche qu’eux.',
+'Tryck på lådan bredvid hjärtat i ett recept för att märka det.': 'Dans une recette, touchez la boîte à côté du cœur pour la marquer.',
+'Laga nu': 'Cuisiner',
+'Stor text och avbockning, och under varje steg står ingredienserna som behövs. Står det en tid i steget kan du starta en timer. Skärmen hålls tänd.': 'Grands caractères et étapes à cocher, avec les ingrédients nécessaires sous chaque étape. Si une étape indique une durée, vous pouvez lancer un minuteur. L’écran reste allumé.',
+'När ni är klara kan ni skriva en anteckning till nästa gång, och den hamnar under Tips i receptet.': 'À la fin, vous pouvez écrire une note pour la prochaine fois ; elle est ajoutée aux conseils de la recette.',
+'Med Ingredienser skickar du det du behöver köpa som sms eller kopierar det.': 'Avec Ingrédients, envoyez par SMS ce que vous devez acheter, ou copiez-le.',
+'Under ⋯ i ett recept skickar Dela ingredienserna det du behöver köpa som sms, eller kopierar det.': 'Sous ⋯ dans une recette, Partager les ingrédients envoie par SMS ce que vous devez acheter, ou le copie.',
+'Recept eller idéer ni vill prova. De visas för sig. Tryck på Lägg till som recept i receptet för att flytta det till Recept. Det flyttas också när ni har lagat det och tryckt Klart, vi har lagat den.': 'Les recettes ou idées que vous voulez essayer, affichées à part. Touchez Ajouter à mes recettes pour déplacer une recette vers Recettes. Elle est aussi déplacée quand vous l’avez cuisinée et avez touché Terminé, c’est cuisiné.',
+'En rätt räknas som i säsong när en av dess huvudråvaror är det. Citron, morötter, potatis och räkor räknas bara om de står i receptets namn, och örter och lök aldrig ensamma. I fliken Säsong ser du månadens råvaror.': 'Un plat est de saison quand l’un de ses ingrédients principaux l’est. Citron, carottes, pommes de terre et crevettes ne comptent que s’ils figurent dans le nom de la recette ; les herbes et l’oignon ne suffisent jamais. L’onglet Saison montre les produits du mois, d’après la saison en Suède.',
+'Har ni kokböcker hemma kan ni fotografera registret, så hamnar bokens recept i appen med sidnummer. När ni lagar ett kan ni fotografera sidan, så blir det ett riktigt recept. Under Bibliotek visas böckerna med omslag, och ett tryck på en bok visar dess recept.': 'Si vous avez des livres de cuisine chez vous, photographiez leur index : les recettes apparaissent dans l’application avec le numéro de page. Quand vous en cuisinez une, photographiez la page pour en faire une vraie recette. Bibliothèque montre les couvertures ; touchez un livre pour voir ses recettes.',
+'Bolla idéer, fråga om ersättningar eller vad ni kan laga med det ni har. Kocken känner till kokbokens recept och säsongen.': 'Cherchez des idées, demandez par quoi remplacer un ingrédient ou quoi cuisiner avec ce que vous avez. Le chef connaît les recettes du livre et la saison.',
+'Under din initial, Kockens stil, berättar ni vad ni gillar, så svarar kocken på ert sätt.': 'Sous votre initiale, Style du chef, dites ce que vous aimez et le chef s’y adapte.',
+'Skriv i rutan för att söka bland recepten.': 'Écrivez dans le champ pour chercher parmi les recettes.',
+'Skriv i rutan för att söka bland recepten och i era böcker.': 'Écrivez dans le champ pour chercher parmi les recettes et dans vos livres.',
+'Är det en fråga trycker du på Fråga kocken, så svarar kocken i fliken Kocken.': 'Si c’est une question, touchez Demander au chef et il répond dans l’onglet Le chef.',
+'Under rutan står recepten du har öppnat senast, favoriterna, det som är klart på 30 minuter, bra matlådor och huvudrätterna. Tryck på en rubrik för att fälla ihop eller ut den. Med reglagen överst väljer du vad som visas.': 'Sous le champ se trouvent les dernières recettes ouvertes, les favoris, ce qui est prêt en 30 minutes, les plats à emporter et les plats principaux. Touchez un titre pour le replier ou le déplier. Les réglages en haut permettent de choisir ce qui s’affiche.',
+'Dela': 'Partager',
+'Under din initial, Dela kokboken, bjuder du in andra. De kan få ändra eller bara läsa.': 'Sous votre initiale, Partager le livre, invitez d’autres personnes. Elles peuvent modifier ou seulement lire.',
+'Språk': 'Langue',
+'Med knappen FR eller SV överst på Hem byter du mellan svenska och franska. På franska översätts recepten automatiskt första gången du öppnar dem. Originalet ändras inte.': 'Le bouton FR ou SV en haut de l’accueil permet de passer du suédois au français. En français, les recettes sont traduites automatiquement la première fois que vous les ouvrez. L’original n’est pas modifié.',
+'På hemskärmen': 'Sur l’écran d’accueil',
+'Lägg Kokboken på telefonens hemskärm, så öppnas den som en app. Valen du gör, som sortering och filter, sparas i telefonen.': 'Ajoutez Kokboken à l’écran d’accueil du téléphone pour l’ouvrir comme une application. Vos choix, comme le tri et les filtres, sont enregistrés sur le téléphone.',
+'Dela kokboken': 'Partager le livre',
+'Bjud in och dela länkar till {0}': 'Inviter et partager des liens vers « {0} »',
+'Kockens stil': 'Style du chef',
+'Vad kocken vet om er och hur den svarar': 'Ce que le chef sait de vous et comment il répond',
+'Bild på Hem': 'Photo sur l’accueil',
+'Byt bilden för {0}': 'Changer la photo de « {0} »',
+'Lägg till en bild för {0}': 'Ajouter une photo à « {0} »',
+'Recept, favoriter, kocken och mer': 'Recettes, favoris, chef et plus',
+'Visa bilden stort': 'Agrandir la photo',
+'Omslaget till {0}': 'Couverture de {0}',
+'Lägg till bild': 'Ajouter une photo',
+'＋ Bild': '＋ Photo',
+'＋ Lägg till bild': '＋ Ajouter une photo',
+'Ur {0}': 'Dans « {0} »',
+'Portioner': 'Portions',
+'Färre portioner': 'Moins de portions',
+'{n0} port': '{0} pers.',
+'Fler portioner': 'Plus de portions',
+'Ingredienser': 'Ingrédients',
+'Favorit. Tryck för att ta bort': 'Favori. Toucher pour retirer',
+'Gör till favorit': 'Ajouter aux favoris',
+'Bra matlåda. Tryck för att ta bort': 'Bien en lunch box. Toucher pour retirer',
+'Märk som bra matlåda': 'Marquer comme bien en lunch box',
+'Dela ingredienserna': 'Partager les ingrédients',
+'Redigera recept': 'Modifier la recette',
+'Spara i min kokbok': 'Enregistrer dans mon livre',
+'Stäng menyn': 'Fermer le menu',
+'Fler val: planera, handla, redigera': 'Plus d’options',
+'Lägg till som recept': 'Ajouter à mes recettes',
+'I säsong: {l0}': 'De saison : {0}',
+'Receptet står i {0}, på sidan {1}.': 'La recette se trouve dans {0}, page {1}.',
+'Receptet står i {0}.': 'La recette se trouve dans {0}.',
+'Fotografera sidan när ni ska laga det, så blir det ett riktigt recept.': 'Photographiez la page quand vous voudrez la cuisiner, et elle deviendra une vraie recette.',
+'Fotografera receptet': 'Photographier la recette',
+'Gör så här': 'Préparation',
+'Tips': 'Conseils',
+'I bokhyllan: {0}': 'Dans la bibliothèque : {0}',
+'Källa: {0}': 'Source : {0}',
+'Från foto': 'D’après une photo',
+'Från text': 'D’après un texte',
+'Fråga kocken om receptet': 'Interroger le chef sur la recette',
+'Översatt automatiskt.': 'Traduction automatique.',
+'Originalet på svenska.': 'Original en suédois.',
+'Visa originalet': 'Voir l’original',
+'Visa översättningen': 'Voir la traduction',
+'Översätter receptet …': 'Traduction de la recette…',
+'Översättningen gick inte att hämta.': 'La traduction n’a pas pu être obtenue.',
+'Spara i receptboken': 'Enregistrer dans mes recettes',
+'Namn': 'Nom',
+'Hämta från en länk eller text': 'Importer depuis un lien ou un texte',
+'Hämta från en receptsida': 'Importer depuis un site de recettes',
+'(valfritt)': '(facultatif)',
+'Klistra in länk eller text': 'Collez un lien ou un texte',
+'Klistra in länken': 'Collez le lien',
+'Hämta': 'Importer',
+'eller': 'ou',
+'YouTube:': 'YouTube :',
+'klistra in länken, så hämtas receptet om det står i videons beskrivning.': 'collez le lien, et la recette est importée si elle figure dans la description de la vidéo.',
+'Instagram, TikTok och Facebook:': 'Instagram, TikTok et Facebook :',
+'Instagram, TikTok och andra videor:': 'Instagram, TikTok et autres vidéos :',
+'länken fungerar inte. Ta en skärmbild där receptet syns och välj den med Fotografera recept, eller kopiera texten och klistra in den här om det går.': 'le lien ne fonctionne pas. Faites une capture d’écran où la recette est visible et choisissez-la avec Photographier une recette, ou copiez le texte et collez-le ici si possible.',
+'länken fungerar inte. Skriv in receptet själv.': 'le lien ne fonctionne pas. Saisissez la recette vous-même.',
+'Kort beskrivning': 'Courte description',
+'(ursprung, vad som gör rätten)': '(origine, ce qui fait le plat)',
+'Minuter': 'Minutes',
+'(en per rad; en rad som slutar med kolon blir en rubrik, t.ex. Sås:)': '(un par ligne ; une ligne qui finit par deux-points devient un titre, par ex. Sauce :)',
+'(ett steg per rad)': '(une étape par ligne)',
+'Taggar': 'Étiquettes',
+'(med komma emellan, t.ex. indiskt, vardag, gryta)': '(séparées par des virgules, par ex. Inde, semaine, mijoté)',
+'Källa': 'Source',
+'Bok i bokhyllan': 'Livre de la bibliothèque',
+'Sida': 'Page',
+'Bilder': 'Photos',
+'Omslag': 'Couverture',
+'Gör till omslag': 'Utiliser comme couverture',
+'Spara under Att testa': 'Enregistrer dans À tester',
+'Receptet flyttas till Att testa. Tryck på Lägg till som recept i receptet för att flytta tillbaka det.': 'La recette est déplacée dans À tester. Touchez Ajouter à mes recettes dans la recette pour la remettre.',
+'Spara': 'Enregistrer',
+'Du ändrar originalet på svenska. Översättningen görs om när du har sparat.': 'Vous modifiez l’original en suédois. La traduction sera refaite après l’enregistrement.',
+'Lägger till …': 'Ajout…',
+'Prova att fråga kocken.': 'Essayez de demander au chef.',
+'Receptet behöver ett namn.': 'La recette a besoin d’un nom.',
+'Sparar bilden …': 'Enregistrement de la photo…',
+'Receptet är sparat, men bilden gick inte att hämta.': 'La recette est enregistrée, mais la photo n’a pas pu être importée.',
+'Sparat i Att testa.': 'Enregistrée dans À tester.',
+'Sparat i receptboken.': 'Enregistrée dans vos recettes.',
+'Receptet är sparat.': 'La recette est enregistrée.',
+'Receptet går inte att hämta från den länken.': 'La recette ne peut pas être importée depuis ce lien.',
+'Gör som i tipset ovanför. Länken är sparad som källa längre ner.': 'Suivez le conseil ci-dessus. Le lien est indiqué comme source plus bas.',
+'Klistra in hela länken, den börjar med https, eller hela receptets text.': 'Collez le lien complet, qui commence par https, ou tout le texte de la recette.',
+'Klistra in hela länken till receptet, den börjar med https.': 'Collez le lien complet vers la recette, il commence par https.',
+'Hämtar …': 'Importation…',
+'Claude läser texten …': 'Claude lit le texte…',
+'Claude läser videons beskrivning …': 'Claude lit la description de la vidéo…',
+'Läser sidan …': 'Lecture de la page…',
+'Klart: {n0} ingredienser och {n1} steg.': 'Terminé : {0} ingrédients et {1} étapes.',
+'Läs igenom och ändra det som behövs innan du sparar.': 'Relisez et modifiez si besoin avant d’enregistrer.',
+'Claude har läst av receptet. Kontrollera mängderna extra noga.': 'Claude a lu la recette. Vérifiez bien les quantités.',
+'Sidan saknar receptformat, så appen har gissat vad som är ingredienser och steg. Kontrollera extra noga.': 'La page n’a pas de format de recette, l’application a donc deviné les ingrédients et les étapes. Vérifiez bien.',
+'Receptet kommer från receptsidan som videon länkar till.': 'La recette vient du site indiqué par la vidéo.',
+'Stegen stod inte med, så dem får du skriva in själv.': 'Les étapes n’y figuraient pas, à vous de les saisir.',
+'Spara bilden från sidan': 'Enregistrer la photo de la page',
+'Läser …': 'Lecture…',
+'Claude läser av receptet.': 'Claude lit la recette.',
+'Claude läser av {n0} sidor.': 'Claude lit {0} pages.',
+'Det tar ungefär en halv minut …': 'Cela prend environ une demi-minute…',
+'Läst av från 1 bild.': 'Lu à partir d’une photo.',
+'Läst av från {n0} sidor.': 'Lu à partir de {0} pages.',
+'Lägg till nästa sida': 'Ajouter la page suivante',
+'Uppdatera receptet': 'Mettre à jour la recette',
+'Spara som nytt recept': 'Enregistrer comme nouvelle recette',
+'Fråga om': 'Posez une question sur',
+': ersättningar, säsong, enklare eller godare.': ': remplacements, saison, version plus simple ou meilleure.',
+'När ni är överens visar kocken receptet med ändringarna, och du kan uppdatera det eller spara det som ett nytt recept.': 'Une fois d’accord, le chef montre la recette modifiée ; vous pouvez la mettre à jour ou l’enregistrer comme nouvelle recette.',
+'När ni är överens kan du spara det som ett nytt recept i din kokbok.': 'Une fois d’accord, vous pouvez l’enregistrer comme nouvelle recette dans votre livre.',
+'Fråga om idéer, ersättningar eller vad du kan laga med det du har. Kocken känner till era recept och vad som är i säsong.': 'Demandez des idées, des remplacements ou quoi cuisiner avec ce que vous avez. Le chef connaît vos recettes et les produits de saison.',
+'Den svarar efter Kockens stil för {0}': 'Il répond selon le style du chef de « {0} »',
+'visa': 'voir',
+'Eller börja med något av det här:': 'Ou commencez par l’une de ces questions :',
+'Gör det enklare': 'Simplifier',
+'Kan du göra receptet enklare, med färre moment?': 'Peux-tu simplifier la recette, avec moins d’étapes ?',
+'Anpassa efter säsongen': 'Adapter à la saison',
+'Hur kan vi anpassa receptet efter det som är i säsong nu?': 'Comment adapter la recette aux produits de saison du moment ?',
+'Mer smak': 'Plus de goût',
+'Hur kan receptet få mer smak och mer textur?': 'Comment donner plus de goût et de texture à la recette ?',
+'Snabbare': 'Plus rapide',
+'Kan receptet gå snabbare att laga, utan att det blir sämre?': 'Peut-on faire la recette plus vite, sans qu’elle soit moins bonne ?',
+'Lär kocken känna er först': 'Présentez-vous d’abord au chef',
+'Laga med det vi har hemma …': 'Cuisiner avec ce qu’on a…',
+'Vad kan vi laga med det här som vi har hemma:': 'Que peut-on cuisiner avec ce qu’on a à la maison :',
+'Föreslå en rätt för flera …': 'Un plat pour plusieurs…',
+'Föreslå en rätt. Så många är vi:': 'Propose un plat. Nous sommes :',
+'Gör ett recept bättre …': 'Améliorer une recette…',
+'Hur kan vi göra det här receptet bättre:': 'Comment améliorer cette recette :',
+'Sugen på …': 'Envie de…',
+'Vad kan vi laga? Vi är sugna på:': 'Que peut-on cuisiner ? Nous avons envie de :',
+'Föreslå en god, snabb och enkel rätt baserat på vad vi gillar': 'Proposer un plat bon, rapide et simple selon nos goûts',
+'Föreslå en god, snabb och enkel rätt baserat på vad vi gillar.': 'Propose un plat bon, rapide et simple selon nos goûts.',
+'{n0} fråga kvar i dag.': '{0} question restante aujourd’hui.',
+'{n0} frågor kvar i dag.': '{0} questions restantes aujourd’hui.',
+'Inga frågor kvar i dag. Kocken svarar igen i morgon.': 'Plus de questions aujourd’hui. Le chef répondra de nouveau demain.',
+'Om receptet': 'À propos de',
+'Fråga om något annat': 'Demander autre chose',
+'Kocken tänker …': 'Le chef réfléchit…',
+'Fråga till kocken': 'Question au chef',
+'Kan du föreslå en god och snabblagad pasta till ikväll?': 'Peux-tu proposer de bonnes pâtes rapides pour ce soir ?',
+'Skicka': 'Envoyer',
+'Spara som recept': 'Enregistrer comme recette',
+'Börja om': 'Recommencer',
+'Var vill du spara det?': 'Où voulez-vous l’enregistrer ?',
+'Kocken skriver ut receptet …': 'Le chef rédige la recette…',
+'{0} byter ut eller tar bort "{1}", som ändras här. Se över versionen.': '{0} remplace ou supprime « {1} », modifié ici. Vérifiez cette version.',
+'Kockens ändringar': 'Modifications du chef',
+'Ingredienserna och stegen är oförändrade. Titta på namn, beskrivning och tips.': 'Les ingrédients et les étapes sont inchangés. Regardez le nom, la description et les conseils.',
+'Steg': 'Étapes',
+'Granska och tryck på Spara. Favorit, bilder, versioner och resten av receptet finns kvar.': 'Vérifiez puis touchez Enregistrer. Les favoris, les photos et le reste de la recette sont conservés.',
+'Så här ska Fråga kocken svara för {0}: kost, smak, vad den ska tänka på och hur recepten ska skrivas. Gäller alla i kokboken. Töm rutan och spara för att få tillbaka standardstilen.': 'Comment le chef doit répondre pour « {0} » : régime, goûts, points d’attention et façon d’écrire les recettes. Vaut pour tous les membres du livre. Videz le champ et enregistrez pour revenir au style standard.',
+'Svara på frågorna i stället': 'Répondre plutôt aux questions',
+'Svaren blir Kockens stil för {0}: hur Fråga kocken svarar och vilka startfrågor den föreslår. Hoppa över det som inte spelar roll. Du kan ändra allt senare under din initial, Kockens stil.': 'Vos réponses forment le style du chef pour « {0} » : sa façon de répondre. Passez ce qui n’a pas d’importance. Vous pourrez tout modifier plus tard sous votre initiale, Style du chef.',
+'Inga särskilda önskemål?': 'Pas de souhait particulier ?',
+'Då svarar kocken i Kokbokens standardstil: ärligt, efter säsong, autentiskt och med förklaringar. Ingen särskild kost.': 'Le chef répond alors dans le style standard de Kokboken : honnête, de saison, authentique et avec des explications. Aucun régime particulier.',
+'Använd standardinställningar': 'Utiliser les réglages standard',
+'Hur ser matlagningen ut hos er en vanlig vecka?': 'Comment cuisinez-vous lors d’une semaine ordinaire ?',
+'t.ex. snabba middagar på vardagar, matlåda till jobbet, långkok och bak på helgen': 'par ex. dîners rapides en semaine, lunch box au travail, plats mijotés et pâtisserie le week-end',
+'Skriv några favoriträtter': 'Quelques plats préférés',
+'t.ex. lasagne, dal, pad thai': 'par ex. lasagnes, dal, pad thaï',
+'Kost': 'Régime alimentaire',
+'Något ni undviker eller är allergiska mot?': 'Des aliments à éviter ou des allergies ?',
+'t.ex. nötter, koriander, svamp': 'par ex. noix, coriandre, champignons',
+'Favoritkök': 'Cuisines préférées',
+'Annat kök? Skriv det här, t.ex. peruanskt': 'Une autre cuisine ? Écrivez-la ici, par ex. péruvienne',
+'Annat favoritkök': 'Autre cuisine préférée',
+'Hur vill ni ha recepten?': 'Comment voulez-vous les recettes ?',
+'Som koncept, med exakta mått bara i såser': 'Comme des idées, avec des mesures exactes seulement pour les sauces',
+'Med exakta mått och tydliga steg': 'Avec des mesures exactes et des étapes claires',
+'Vi lagar gärna efter säsong': 'Nous aimons cuisiner selon la saison',
+'Tipsa gärna om rätter vi aldrig har lagat': 'Proposer volontiers des plats que nous n’avons jamais faits',
+'Något annat kocken ska veta?': 'Autre chose que le chef devrait savoir ?',
+'Hoppa över': 'Passer',
+'Allergier och sådant vi inte äter:': 'Allergies et aliments à éviter :',
+'Följ det så strikt som det står. Vid allergi får det aldrig ingå, inte heller dolt i färdiga produkter. Påminn då om att läsa på förpackningen.': 'À respecter strictement. En cas d’allergie, l’aliment ne doit jamais être présent, même caché dans des produits transformés. Rappelle alors de lire l’emballage.',
+'Sparat. Kocken tar hänsyn till: {0}.': 'Enregistré. Le chef tient compte de : {0}.',
+'Ändra under din initial, Kockens stil.': 'Modifiable sous votre initiale, Style du chef.',
+'Klart! Kocken svarar nu på ert sätt.': 'C’est fait ! Le chef répond maintenant à votre façon.',
+'Klart! Kocken svarar i Kokbokens standardstil.': 'C’est fait ! Le chef répond dans le style standard de Kokboken.',
+'Kocken svarar i Kokbokens standardstil. Ändra under din initial, Kockens stil.': 'Le chef répond dans le style standard de Kokboken. Modifiable sous votre initiale, Style du chef.',
+'Kockens stil är sparad.': 'Le style du chef est enregistré.',
+'Det här ersätter all text i Kockens stil.': 'Tout le texte du style du chef sera remplacé.',
+'Det här följer med: {0}.': 'Ceci est conservé : {0}.',
+'Ingen allergi följer med.': 'Aucune allergie n’est conservée.',
+'Ersätt': 'Remplacer',
+'Så lagar vi mat en vanlig vecka: {0}.': 'Notre cuisine lors d’une semaine ordinaire : {0}.',
+'Några av våra favoriträtter: {0}. Föreslå gärna rätter i samma anda.': 'Quelques-uns de nos plats préférés : {0}. Propose volontiers des plats dans le même esprit.',
+'Kost: {0}. Föreslå bara sådant som passar.': 'Régime alimentaire : {0}. Ne propose que ce qui convient.',
+'Flagga tydligt dolt gluten (t.ex. sojasås, buljong, kryddblandningar, havre, pasta, bröd och mjöl) och ge det glutenfria alternativet.': 'Signale clairement le gluten caché (par ex. sauce soja, bouillon, mélanges d’épices, avoine, pâtes, pain et farine) et donne l’alternative sans gluten.',
+'Ge laktosfria alternativ till mejeriprodukter.': 'Donne des alternatives sans lactose aux produits laitiers.',
+'Favoritkök: {0}.': 'Cuisines préférées : {0}.',
+'Tipsa gärna om rätter och kök vi aldrig har provat.': 'Propose volontiers des plats et des cuisines que nous n’avons jamais essayés.',
+'Skriv recept med exakta mått och tydliga, numrerade steg.': 'Écris les recettes avec des mesures exactes et des étapes claires et numérotées.',
+'Hämtar kockens svar …': 'Récupération de la réponse du chef…',
+'Kockens svar kom inte fram. Skicka frågan igen.': 'La réponse du chef n’est pas arrivée. Renvoyez la question.',
+'Fotografera registret eller innehållsförteckningen i en kokbok, en sida i taget. Du kan ta nästa bild medan Claude läser den förra, eller välja flera bilder ur bildbiblioteket. Recepten hamnar under': 'Photographiez l’index ou le sommaire d’un livre de cuisine, une page à la fois. Vous pouvez prendre la photo suivante pendant que Claude lit la précédente, ou choisir plusieurs photos de votre photothèque. Les recettes apparaissent sous',
+'med bok och sida.': 'avec le livre et la page.',
+'Vilken bok?': 'Quel livre ?',
+'T.ex. Jerusalem (Ottolenghi)': 'Par ex. Jérusalem (Ottolenghi)',
+'Fotografera första sidan': 'Photographier la première page',
+'＋ Fotografera nästa sida': '＋ Photographier la page suivante',
+'Omslaget': 'La couverture',
+'Ta bild på omslaget': 'Photographier la couverture',
+'valfritt, visas på bokens recept': 'facultatif, visible sur les recettes du livre',
+'Sparar omslaget …': 'Enregistrement de la couverture…',
+'Omslaget är sparat.': 'La couverture est enregistrée.',
+'Claude läser sida {n0}, {n1} till väntar.': 'Claude lit la page {0}, encore {1} en attente.',
+'Claude läser sida {n0}.': 'Claude lit la page {0}.',
+'Ungefär en halv minut per sida. Du kan fotografera nästa sida under tiden.': 'Environ une demi-minute par page. Vous pouvez photographier la page suivante en attendant.',
+'1 sida läst, {n0} recept hittade.': '1 page lue, {0} recettes trouvées.',
+'{n0} sidor lästa, {n1} recept hittade.': '{0} pages lues, {1} recettes trouvées.',
+'Har registret fler sidor? Fotografera nästa. Bocka ur det som inte ska med; fel namn eller sida rättar du sedan under Redigera.': 'L’index a d’autres pages ? Photographiez la suivante. Décochez ce que vous ne voulez pas garder ; un nom ou une page erronés se corrigent ensuite avec Modifier.',
+'En bild gick inte att läsa: {0}': 'Une photo n’a pas pu être lue : {0}',
+'{n0} bilder gick inte att läsa: {1}': '{0} photos n’ont pas pu être lues : {1}',
+'finns redan': 'existe déjà',
+'Spara {n0} recept': 'Enregistrer {0} recettes',
+'＋ Nästa sida': '＋ Page suivante',
+'Skriv vilken bok det är.': 'Indiquez de quel livre il s’agit.',
+'Skriv först vilken bok det är.': 'Indiquez d’abord de quel livre il s’agit.',
+'Klart! {n0} recept från {1} ligger nu under I bokhyllan.': 'C’est fait ! {0} recettes de {1} sont maintenant dans la bibliothèque.',
+'Skärmen hålls tänd medan du lagar.': 'L’écran reste allumé pendant que vous cuisinez.',
+'Snyggt! Hur blev det?': 'Bravo ! C’était comment ?',
+'{0} är markerad som lagad i dag. Skriv gärna en anteckning till nästa gång.': '{0} est noté comme cuisiné aujourd’hui. Vous pouvez écrire une note pour la prochaine fois.',
+'Anteckning': 'Note',
+'T.ex. mindre salt, dubbel sås': 'Par ex. moins de sel, deux fois plus de sauce',
+'Spara anteckningen': 'Enregistrer la note',
+'Anteckningen ligger under Tips i receptet.': 'La note est dans les conseils de la recette.',
+'Stäng matlagningsläget': 'Fermer le mode cuisine',
+'Visa': 'Afficher',
+'Tryck för att bocka av.': 'Touchez pour cocher.',
+'Klart, vi har lagat den': 'Terminé, c’est cuisiné',
+'Starta timer på {0}': 'Lancer un minuteur de {0}',
+'⏱ {0} går': '⏱ {0} en cours',
+'⏱ {0}': '⏱ {0}',
+'{0} · steg {n1}': '{0} · étape {1}',
+'{n0} tim': '{0} h',
+'{n0} tim {n1}': '{0} h {1}',
+'{n0} min': '{0} min',
+'Timern går redan. Stoppa den överst.': 'Le minuteur tourne déjà. Arrêtez-le en haut.',
+'Timern är klar: {0}': 'Minuteur terminé : {0}',
+'Klart!': 'Terminé !',
+'Stoppa': 'Arrêter',
+'Det som är som bäst i Sverige': 'Les meilleurs produits en Suède',
+'just nu': 'en ce moment',
+', plus det som är i säsong längre söderut': ', et ceux de saison plus au sud',
+'Frukt och bär': 'Fruits et baies',
+'Örter och vilt': 'Herbes et plantes sauvages',
+'Från södra Europa': 'Du sud de l’Europe',
+'Ingen säsongsdata för den här månaden.': 'Pas de données de saison pour ce mois.',
+'Visa recept i säsong': 'Voir les recettes de saison',
+'Ingredienser till {0}': 'Ingrédients pour {0}',
+'Bocka i det du vill skicka. Kryddor och sånt ni brukar ha hemma är urbockat från början.': 'Cochez ce que vous voulez envoyer. Les épices et les produits de base sont décochés au départ.',
+'Kopiera': 'Copier',
+'Bocka i något först.': 'Cochez d’abord quelque chose.',
+'Kopierat.': 'Copié.',
+'Kunde inte kopiera.': 'Impossible de copier.',
+'Alla här kan läsa och ändra i {0}. Var och en har sin egen länk. Skicka den bara till personen den gäller.': 'Tous peuvent lire et modifier « {0} ». Chacun a son propre lien. Ne l’envoyez qu’à la personne concernée.',
+'(du)': '(vous)',
+'Dela länk': 'Partager le lien',
+'Bjud in någon': 'Inviter quelqu’un',
+'Vad ska personen kunna göra?': 'Que pourra faire cette personne ?',
+'Kan ändra allt (t.ex. partner)': 'Tout modifier (par ex. partenaire)',
+'Kan bara läsa recepten (t.ex. vänner)': 'Seulement lire les recettes (par ex. amis)',
+'Kan ändra: recept, Att testa och Kockens stil. Kan bara läsa: ser recepten, inget annat.': 'Peut modifier : recettes, À tester et style du chef. Lecture seule : voit les recettes, rien d’autre.',
+'Bjud in': 'Inviter',
+'Bjuder in …': 'Invitation…',
+'{0} är inbjuden. Tryck på Dela länk och skicka den.': '{0} est invité. Touchez Partager le lien et envoyez-le.',
+'Ska någon tas bort eller få en ny länk? Säg till Victor eller Lovisa.': 'Pour retirer quelqu’un ou obtenir un nouveau lien, demandez à Victor ou Lovisa.',
+'Roll för {0}': 'Rôle de {0}',
+'Här är din länk till Kokboken, {0}! Öppna den och lägg den på hemskärmen, så får du Kokboken som en app. Länken är personlig, så dela den inte vidare.': 'Voici ton lien vers Kokboken, {0} ! Ouvre-le et ajoute-le à l’écran d’accueil pour avoir Kokboken comme une application. Le lien est personnel, ne le partage pas.',
+'Dela gick inte här, så länken till {0} är kopierad i stället.': 'Le partage n’a pas fonctionné, le lien de {0} a donc été copié.',
+'Kunde inte dela.': 'Partage impossible.',
+'Bilden kunde inte läsas.': 'La photo n’a pas pu être lue.',
+'Bilden är sparad.': 'La photo est enregistrée.',
+'Bilden kunde inte sparas.': 'La photo n’a pas pu être enregistrée.',
+'Laddar upp bilden …': 'Envoi de la photo…',
+'Laddar upp bild {n0} av {n1} …': 'Envoi de la photo {0} sur {1}…',
+'Bilden är tillagd.': 'La photo est ajoutée.',
+'{n0} bilder är tillagda.': '{0} photos ajoutées.',
+'{n0} av {n1} bilder lades till. Försök igen med resten.': '{0} photos sur {1} ajoutées. Réessayez avec les autres.',
+'Bilden kunde inte laddas upp.': 'La photo n’a pas pu être envoyée.',
+'{n0} av {n1}': '{0} sur {1}',
+'Inte längre bland matlådorna.': 'Retiré des lunch box.',
+'Inte längre favorit.': 'Retiré des favoris.',
+'Ligger nu bland era recept': 'Maintenant dans vos recettes',
+'Ta bort receptet för gott?': 'Supprimer définitivement la recette ?',
+'Receptet är borttaget.': 'La recette est supprimée.',
+'Ta bort bilden?': 'Supprimer la photo ?',
+'Ta bort idén?': 'Supprimer l’idée ?',
+'Receptet finns nu i din kokbok.': 'La recette est maintenant dans votre livre.',
+'Du har ställt {n0} frågor till kocken i dag. Kocken svarar igen i morgon.': 'Vous avez posé {0} questions au chef aujourd’hui. Il répondra de nouveau demain.',
+'Kocken har fått ovanligt många frågor i dag och tar paus till i morgon. Säg till Victor om det här var fel.': 'Le chef a reçu beaucoup de questions aujourd’hui et fait une pause jusqu’à demain. Prévenez Victor si c’est une erreur.',
+'AI är inte påslaget än.': 'L’IA n’est pas encore activée.',
+'API-nyckeln fungerar inte. Victor behöver kontrollera den i Apps Script.': 'La clé API ne fonctionne pas. Victor doit la vérifier.',
+'Claude har mycket att göra just nu. Försök igen om en stund.': 'Claude est très sollicité. Réessayez dans un moment.',
+'Krediterna hos Anthropic är slut. Säg till Victor.': 'Les crédits Anthropic sont épuisés. Prévenez Victor.',
+'Claude svarade med ett fel ({n0}). Försök igen.': 'Claude a renvoyé une erreur ({0}). Réessayez.',
+'Claude ville inte svara på det.': 'Claude n’a pas voulu répondre à cela.',
+'Claude svarade i fel format. Försök igen.': 'Claude a répondu dans un mauvais format. Réessayez.',
+'Hittade inget recept på bilden. Prova ett skarpare foto där hela receptet syns.': 'Aucune recette trouvée sur la photo. Essayez une photo plus nette où toute la recette est visible.',
+'Klistra in receptets text först.': 'Collez d’abord le texte de la recette.',
+'Hittade inget recept i texten. Står ingredienserna bara i klippet kan du ta en skärmbild där de syns och välja Fotografera recept.': 'Aucune recette trouvée dans le texte. Si les ingrédients ne sont que dans la vidéo, faites une capture d’écran où on les voit et choisissez Photographier une recette.',
+'Hittade inga recept på bilden. Prova ett skarpare foto av registret eller innehållsförteckningen.': 'Aucune recette trouvée sur la photo. Essayez une photo plus nette de l’index ou du sommaire.',
+'Samtalet är tomt.': 'La conversation est vide.',
+'Hittade inget recept i samtalet. Be kocken skriva ut receptet först.': 'Aucune recette trouvée dans la conversation. Demandez d’abord au chef d’écrire la recette.',
+'Skriv en fråga först.': 'Écrivez d’abord une question.',
+'Det ser inte ut som en webbadress. Kopiera hela länken, den börjar med https.': 'Cela ne ressemble pas à une adresse web. Copiez le lien complet, il commence par https.',
+'Appen saknar behörighet att hämta webbsidor. Victor behöver godkänna den i Apps Script genom att köra funktionen testa.': 'L’application n’a pas l’autorisation de lire des pages web. Prévenez Victor.',
+'Sidan gick inte att nå. Kontrollera länken. ({0})': 'Page inaccessible. Vérifiez le lien. ({0})',
+'Den här sidan släpper inte in appar. Be Claude-projektet om receptet i stället, eller skriv in det själv.': 'Ce site refuse les applications. Copiez le texte de la recette et collez-le, ou saisissez-la vous-même.',
+'Sidan gick inte att hämta (felkod {n0}). Vissa sidor stänger ute appar, då får du skriva in receptet själv.': 'La page n’a pas pu être lue (erreur {0}). Certains sites bloquent les applications ; saisissez alors la recette vous-même.',
+'Hittade inget recept på sidan. Den saknar standardformatet för recept, så du får skriva in det själv.': 'Aucune recette trouvée sur la page. Elle n’a pas le format standard ; saisissez la recette vous-même.',
+'Recept går inte att hämta från YouTube. Ta en skärmbild där receptet syns och välj Fotografera recept, eller klistra in texten.': 'Impossible d’importer depuis YouTube. Faites une capture d’écran où la recette est visible et choisissez Photographier une recette, ou collez le texte.',
+'Länken går inte till en video. Öppna videon på YouTube, tryck på Dela och kopiera länken.': 'Le lien ne mène pas à une vidéo. Ouvrez la vidéo sur YouTube, touchez Partager et copiez le lien.',
+'Hittade inget recept i videons beskrivning. Ta en skärmbild där receptet syns och välj Fotografera recept, eller klistra in texten.': 'Aucune recette dans la description de la vidéo. Faites une capture d’écran où la recette est visible et choisissez Photographier une recette, ou collez le texte.',
+'YouTube gick inte att nå. Försök igen om en stund.': 'YouTube est inaccessible. Réessayez dans un moment.',
+'Gränsen för hämtningar från YouTube är nådd i dag. Försök igen i morgon.': 'La limite d’importations YouTube est atteinte pour aujourd’hui. Réessayez demain.',
+'YouTube-nyckeln fungerar inte. Victor behöver kontrollera den i Apps Script.': 'La clé YouTube ne fonctionne pas. Prévenez Victor.',
+'YouTube svarade med ett fel ({n0}). Försök igen.': 'YouTube a renvoyé une erreur ({0}). Réessayez.',
+'Videon finns inte eller är privat.': 'La vidéo n’existe pas ou est privée.',
+'Du kan bara läsa i den här kokboken.': 'Ce livre est en lecture seule.',
+'Det här får bara Victor och Lovisa göra.': 'Seuls Victor et Lovisa peuvent faire cela.',
+'Receptet finns inte.': 'La recette n’existe pas.',
+'Receptet finns i någon annans kokbok och kan inte ändras. Spara det i din kokbok först.': 'La recette est dans le livre de quelqu’un d’autre et ne peut pas être modifiée. Enregistrez-la d’abord dans votre livre.',
+'Recept under Att testa kan inte bli favoriter förrän ni har lagat dem.': 'Une recette À tester ne peut pas être un favori avant d’avoir été cuisinée.',
+'Recept under Att testa kan inte bli matlådor förrän de ligger bland recepten.': 'Une recette À tester ne peut pas être marquée Lunch box avant d’être dans vos recettes.',
+'Skriv något i anteckningen först.': 'Écrivez d’abord quelque chose dans la note.',
+'Bildens adress saknas.': 'L’adresse de la photo manque.',
+'Bilden från sidan gick inte att hämta.': 'La photo de la page n’a pas pu être importée.',
+'Bilden från sidan är för stor.': 'La photo de la page est trop grande.',
+'Personen behöver ett namn.': 'La personne a besoin d’un nom.',
+'Du kan inte ändra din egen roll.': 'Vous ne pouvez pas modifier votre propre rôle.',
+'Kokboken finns inte.': 'Ce livre n’existe pas.',
+'Valen kunde inte sparas.': 'Les choix n’ont pas pu être enregistrés.',
+'Ingen kontakt med servern. Kontrollera nätet och försök igen.': 'Pas de contact avec le serveur. Vérifiez la connexion et réessayez.',
+'Servern svarade inte som väntat ({n0}).': 'Réponse inattendue du serveur ({0}).'
+},
+food: [
+['(?:graines? de coriandre|coriandre en (?:grains?|graines?|poudre)|coriandre moulue)', 'korianderfro'],
+['fecule de pommes? de terre', 'potatismjol'],
+['(?:sauce d )?huitres? sauce', 'ostronsas'],
+['sauce (?:d |aux? )?huitres?', 'ostronsas'],
+['trompettes? de la mort', 'trumpetsvamp'],
+['pommes? de terre', 'potatis'],
+['(?:concentre|puree|coulis) de tomates?', 'tomatpure'],
+['graines? de fenouil', 'fankalsfro'],
+['graines? de courge', 'pumpakarnor'],
+['fecule de mais', 'majsstarkelse'],
+['farine de mais', 'majsstarkelse'],
+['(?:jus|zestes?) de citron', 'citron'],
+['feuilles? de laurier', 'lagerblad'],
+['choux? de bruxelles', 'brysselkal'],
+['choux? de milan', 'savojkal'],
+['ail des ours', 'ramslok'],
+['fraises? des bois', 'smultron'],
+['groseilles? a maquereau', 'krusbar'],
+['pieds? de mouton', 'taggsvamp'],
+['champignons? de paris', 'champinjoner'],
+['(?:lait|creme|noix) de coco', 'kokos'],
+['patates? douces?', 'sotpotatis'],
+['pois chiches?', 'kikartor'],
+['petits pois', 'artor'],
+['pois gourmands?', 'sockerartor'],
+['citrons? verts?', 'lime'],
+['haricots? verts?', 'haricots verts'],
+['haricots? (?:blancs?|rouges?|noirs?)', 'bonor'],
+['choux? fleurs?', 'blomkal'],
+['choux? rouges?', 'rodkal'],
+['choux? blancs?', 'vitkal'],
+['choux? pointus?', 'spetskal'],
+['choux? kale', 'gronkal'],
+['choux? frises?', 'savojkal'],
+['choux? noirs?', 'svartkal'],
+['cavolo nero', 'svartkal'],
+['choux? raves?', 'kalrabbi'],
+['oignons? (?:nouveaux?|verts?)', 'salladslok'],
+['celeri rave', 'rotselleri'],
+['persil racine', 'persiljerot'],
+['tomates? cerises?', 'korsbarstomat'],
+['oranges? sanguines?', 'blodapelsin'],
+['tartes? salees?', 'paj'],
+['feves?', 'bondbonor'],
+['haricots?', 'bonor'],
+['lentilles?', 'linser'],
+['kale', 'gronkal'],
+['choux?', 'vitkal'],
+['brocolis?', 'broccoli'],
+['poireaux?', 'purjolok'],
+['echalotes?', 'schalottenlok'],
+['cebettes?', 'salladslok'],
+['ciboules?', 'salladslok'],
+['ciboulette', 'graslok'],
+['oignons?', 'lok'],
+['ail', 'vitlok'],
+['carottes?', 'morotter'],
+['betteraves?', 'rodbetor'],
+['panais', 'palsternacka'],
+['celeris?', 'selleri'],
+['rutabagas?', 'kalrot'],
+['navets?', 'majrova'],
+['topinambours?', 'jordartskocka'],
+['salsifis', 'svartrot'],
+['radis', 'radisor'],
+['artichauts?', 'kronartskocka'],
+['asperges?', 'sparris'],
+['epinards?', 'spenat'],
+['blettes?', 'mangold'],
+['laitue', 'sallat'],
+['concombres?', 'gurka'],
+['tomates?', 'tomat'],
+['poivrons?', 'paprika'],
+['paprika', 'paprikapulver'],
+['courgettes?', 'zucchini'],
+['(?:potiron|potimarron|courge|butternut|citrouille)s?', 'pumpa'],
+['fenouils?', 'fankal'],
+['mais', 'majs'],
+['oseille', 'harsyra'],
+['orties?', 'brannasslor'],
+['persil', 'persilja'],
+['menthe', 'mynta'],
+['coriandre', 'koriander'],
+['basilic', 'basilika'],
+['aneth', 'dill'],
+['citronnelle', 'citrongras'],
+['poivre', 'peppar'],
+['sauge', 'salvia'],
+['romarin', 'rosmarin'],
+['thym', 'timjan'],
+['rhubarbe', 'rabarber'],
+['fraises?', 'jordgubbar'],
+['framboises?', 'hallon'],
+['myrtilles?', 'blabar'],
+['mures?', 'bjornbar'],
+['groseilles?', 'vinbar'],
+['cassis', 'vinbar'],
+['cerises?', 'korsbar'],
+['prunes?', 'plommon'],
+['poires?', 'paron'],
+['pommes?', 'applen'],
+['airelles?', 'lingon'],
+['coings?', 'kvitten'],
+['figues?', 'fikon'],
+['raisins?', 'vindruvor'],
+['peches?', 'persika'],
+['abricots?', 'aprikos'],
+['nectarines?', 'nektarin'],
+['grenades?', 'granatapple'],
+['chataignes?', 'kastanjer'],
+['marrons?', 'kastanjer'],
+['clementines?', 'clementin'],
+['mandarines?', 'clementin'],
+['oranges?', 'apelsin'],
+['pamplemousses?', 'grapefrukt'],
+['kakis?', 'persimon'],
+['citrons?', 'citron'],
+['argousiers?', 'havtorn'],
+['bergamotes?', 'bergamott'],
+['girolles?', 'kantareller'],
+['chanterelles?', 'kantareller'],
+['cepes?', 'karljohan'],
+['champignons?', 'svamp'],
+['langoustines?', 'havskraftor'],
+['homards?', 'hummer'],
+['huitres?', 'ostron'],
+['moules?', 'blamusslor'],
+['crevettes?', 'rakor'],
+['saumon', 'lax'],
+['cabillaud', 'torsk'],
+['morue', 'torsk'],
+['poissons?', 'fisk'],
+['oeufs?', 'agg'],
+['nouilles?', 'nudlar'],
+['pates?', 'pasta'],
+['avocats?', 'avokado'],
+['coco', 'kokos'],
+['boulgour', 'bulgur'],
+['soupes?', 'soppa'],
+['veloutes?', 'soppa'],
+['potage', 'soppa'],
+['salades?', 'sallad'],
+['gratins?', 'gratang'],
+['quiches?', 'paj'],
+['crepes?', 'pannkaka'],
+['pains?', 'brod'],
+['poulet', 'kyckling'],
+['boeuf', 'notkott'],
+['agneau', 'lamm'],
+['porc', 'flask'],
+['riz', 'ris'],
+['fromage', 'ost'],
+['beurre', 'smor'],
+['creme', 'gradde']
+]
+};
+</script>
 <script type="text/plain" id="kbmain">
 (function () {
 'use strict';
@@ -568,7 +1449,7 @@ function drawTiming(){
 }
 /* Valen (sortering, vy) sparas i telefonen och, för säkerhets skull, hos servern per person (savePrefs).
  * Safari kan tömma det som sparats i inbäddade ramar; då hämtas valen tillbaka från servern (D.prefs). */
-const PREF_KEYS = ['kokboken-recept', 'kokboken-vy', 'kokboken-hem'];
+const PREF_KEYS = ['kokboken-recept', 'kokboken-vy', 'kokboken-hem', 'kokboken-sprak'];
 function prefGet(k){ let v = null; try { v = localStorage.getItem(k); } catch (e) {} return v != null ? v : (D && D.prefs && typeof D.prefs[k] === 'string' ? D.prefs[k] : null); }
 function restorePrefs(){
   const p = D && D.prefs; if (!p || typeof p !== 'object') return;
@@ -578,14 +1459,15 @@ function restorePrefs(){
   return changed;
 }
 let prefTimer = null, prefSent = null;
-function pushPrefs(){
+/* now = direkt, och hämta sedan om datan (språkbytet). */
+function pushPrefs(now){
   clearTimeout(prefTimer);
   prefTimer = setTimeout(() => {
     if (!KEY || locked) return;
     const o = {}; PREF_KEYS.forEach(k => { const v = prefGet(k); if (v != null) o[k] = v; });
-    const j = JSON.stringify(o); if (j === prefSent) return;
-    try { google.script.run.withFailureHandler(() => {}).withSuccessHandler(() => { prefSent = j; }).savePrefs(j, KEY); } catch (e) {}
-  }, 1500);
+    const j = JSON.stringify(o); if (j === prefSent && !now) return;
+    try { google.script.run.withFailureHandler(() => {}).withSuccessHandler(() => { prefSent = j; if (now) load(); }).savePrefs(j, KEY); } catch (e) {}
+  }, now ? 0 : 1500);
 }
 let D = { me: null, books: [], people: [], recipes: [], totest: [], season: [] };
 /* pending: alla pågående anrop. acts: bara sparningar. saved: antal sparningar vars svar har visats. */
@@ -611,7 +1493,8 @@ const mine = () => D.recipes.filter(r => r.book === me().book);
 const canEdit = r => isAdmin() || (!isReader() && r.book === me().book);
 const bookName = id => (D.books.find(b => b.id === id) || {}).name || '';
 /* "Annas kokbok", "Victor & Lovisas kokbok" (namn som redan innehåller "kokbok" lämnas som de är). */
-const bookLabel = id => { const n = bookName(id); return /kokbok/i.test(n) ? n : gen(n) + ' kokbok'; };
+const bookLabel = id => { const n = bookName(id); return /kokbok/i.test(n) ? n : genBook(n); };
+const genBook = n => FRON ? 'Livre ' + (/^[aeiouyhàâéèêîô]/i.test(n) ? 'd’' : 'de ') + n : gen(n) + ' kokbok';
 const stdBook = () => (D.books.find(b => b.standard) || {}).id || '';
 const gen = n => n + (/[sxz]$/i.test(n) ? '' : 's');
 
@@ -626,16 +1509,16 @@ function call(action, p){
     google.script.run
       .withSuccessHandler(data => { pending--; if (!isLoad) acts--; lastLoad = Date.now(); if (action !== 'load') { T.save = performance.now() - t0; T.saveAction = action; drawTiming(); }
         /* Bakgrundshämtningen: servern svarar bara "same" om inget har ändrats sedan appens data. */
-        if (data && data.same) { if (pending === 0) setSync(''); resolve(data); return; }
+        if (data && data.same) { translateMissing(); if (pending === 0) setSync(''); resolve(data); return; }
         /* En sparnings svar är alltid nyare än en bakgrundshämtning som pågår, så det visas direkt. En hämtning som började innan
          * sparningen blev klar kan sakna det som sparades och hoppas över. */
         if (isLoad && saved !== savedAt) { if (acts === 0) setSync(''); resolve(data); return; }
         if (isLoad ? pending === 0 : acts === 0) {
         if (!isLoad) saved++;
         /* Har inget ändrats sedan förra hämtningen ritas inget om, så att sidan inte hoppar. */
-        const same = action === 'load' && loaded && JSON.stringify(data) === JSON.stringify(D);
-        D = data; loaded = true; window.__kbLoaded = true; restorePrefs(); setSync(''); if (!same) { render(); refreshOpen(); } } resolve(data); })
-      .withFailureHandler(err => { pending--; if (!isLoad) acts--; setSync(''); if (isNoKey(err)) { showNoKey(); reject(err); return; } if (loaded) toast('Något gick fel: ' + (err && err.message || err)); if (pending === 0 && loaded && action !== 'load') load(); reject(err); })
+        const same = action === 'load' && loaded && JSON.stringify(data) === JSON.stringify(D0);
+        if (!same) setData(data); loaded = true; window.__kbLoaded = true; setSync(''); if (!same) { render(); refreshOpen(); } translateMissing(); } resolve(data); })
+      .withFailureHandler(err => { pending--; if (!isLoad) { acts--; D0 = null; } setSync(''); if (isNoKey(err)) { showNoKey(); reject(err); return; } if (loaded) toast('Något gick fel: ' + (err && err.message || err)); if (pending === 0 && loaded && action !== 'load') load(); reject(err); })
       .api(action, p || {}, KEY);
   });
 }
@@ -652,9 +1535,201 @@ function load(){
 }
 function setSync(t){ $('#sync').textContent = t; }
 
+/* ================= Språk (franska) =================
+ * Appen skrivs på svenska. Har personen valt franska (kokboken-sprak = 'fr', knappen FR på Hem, bara för dem i LANG_NAMES i Kod.gs) översätts allt som visas:
+ * trDom går igenom sidans texter och trObs det som ritas om. Texterna står i KB_FR: txt (hela texter, {0} = vad som helst, {n0} = tal, {l0} = lista),
+ * tags (taggar och kategorier, sparas alltid på svenska) och food (franska råvaror till svenska, för säsong och sökning).
+ * Text som inte hamnar på sidan (sms, frågor till kocken) och hopsatta meningar går genom tr(). Saknas en text visas den på svenska.
+ * Namn på recept, råvaror i kalendern och egna taggar översätts av servern (translateNames) och ligger i D.tr.ord. */
+const LANG_KEY = 'kokboken-sprak', LX = window.KB_FR || { txt: {}, tags: {}, food: [] };
+let FRON = false;
+const frTypo = s => s.replace(/ ([:;!?»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+const TXT = new Map(), PATS = [], TAGREV = new Map(), trMemo = new Map();
+const capFirst = s => s.charAt(0).toUpperCase() + s.slice(1), lowFirst = s => s.charAt(0).toLowerCase() + s.slice(1);
+Object.keys(LX.txt).forEach(k => {
+  const parts = k.split(/(\{[nl]?\d\})/), v = frTypo(LX.txt[k]);
+  if (parts.length === 1) { TXT.set(k, v); return; }
+  const args = [], src = parts.map(p => {
+    const m = p.match(/^\{([nl]?)(\d)\}$/);
+    if (!m) return p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    args.push([m[1], m[2]]); return m[1] === 'n' ? '(\\d[\\d.,–:]*)' : '(.+?)';
+  }).join('');
+  PATS.push({ re: new RegExp('^' + src + '$'), args, v, n: k.replace(/\{[nl]?\d\}/g, '').length });
+});
+PATS.sort((a, b) => b.n - a.n);
+Object.keys(LX.tags).forEach(k => { const f = norm(LX.tags[k]); if (!TAGREV.has(f)) TAGREV.set(f, k); });
+const trOrd = k => D.tr && D.tr.ord && Object.prototype.hasOwnProperty.call(D.tr.ord, k) ? D.tr.ord[k] : null;
+function trWord(k){
+  if (Object.prototype.hasOwnProperty.call(LX.tags, k)) return LX.tags[k];
+  const o = trOrd(k); if (o) return o;
+  const c = capFirst(k); if (c === k) return null;
+  const v = Object.prototype.hasOwnProperty.call(LX.tags, c) ? LX.tags[c] : trOrd(c);
+  return v ? lowFirst(v) : null;
+}
+/* Översättningen av en hel text, eller null. tag = texten är en tagg, råvara eller uppräkning av sådana. */
+function trCore(k, tag, depth){
+  const mk = (tag ? '1' : '0') + k; if (trMemo.has(mk)) return trMemo.get(mk);
+  let v = TXT.has(k) ? TXT.get(k) : trWord(k);
+  if (v == null) for (const p of PATS) {
+    const m = k.match(p.re); if (!m) continue;
+    v = p.args.reduce((s, a, i) => s.split('{' + a[1] + '}').join(a[0] === 'n' || depth > 1 ? m[i + 1] : a[0] === 'l' ? trList(m[i + 1]) : (trCore(m[i + 1], false, (depth || 0) + 1) ?? m[i + 1])), p.v);
+    break;
+  }
+  if (v == null && tag) { const l = trList(k); if (l !== k) v = l; }
+  if (trMemo.size > 6000) trMemo.clear();
+  trMemo.set(mk, v); return v;
+}
+const trList = s => s.split(/( · |, )/).map((x, i) => i % 2 ? x : (trCore(x, false, 1) ?? x)).join('');
+function tr(s, tag){
+  if (!FRON || s == null) return s;
+  const str = String(s), core = str.trim(); if (!/[A-Za-zÀ-ÿ]/.test(core)) return s;
+  const v = trCore(core.replace(/\s+/g, ' '), tag); if (v == null) { if (window.__miss) window.__miss.add(core); return s; }
+  const at = str.indexOf(core); return str.slice(0, at) + v + str.slice(at + core.length);
+}
+/* Taggar visas och skrivs på franska men sparas på svenska. keep = receptets taggar, så att stavningen inte ändras. */
+const tagOut = t => FRON ? (trWord(t.trim()) || t) : t;
+function tagIn(t, keep){
+  if (!FRON) return t;
+  const n = norm(t), k = (keep || []).find(x => norm(tagOut(x)) === n); if (k) return k;
+  if (TAGREV.has(n)) return TAGREV.get(n);
+  const own = D.recipes.flatMap(r => r.tags).find(x => norm(tagOut(x)) === n); return own || t;
+}
+/* Källorna som appen själv skriver sparas på svenska. */
+const sourceIn = v => ['Från foto', 'Från text', 'Fråga kocken'].find(k => tr(k) === v) || v;
+/* Det som skrivs av någon (samtalet med kocken) och språkvalet självt rörs inte. */
+const TR_SKIP = '.bubble,textarea,script,style,[data-notr]', TR_TAGS = '.m,.tag,.chip,.selchip,small', TR_ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+const trSrc = new WeakMap();
+function trText(n){
+  const p = n.parentElement; if (!p) return;
+  const o = trSrc.get(n); if (o && o.out === n.data) return;
+  if (p.closest(TR_SKIP)) return;
+  const src = n.data, out = tr(src, p.matches(TR_TAGS));
+  if (out !== src) { trSrc.set(n, { src, out }); n.data = out; }
+}
+function trAttrs(el){
+  if (el.closest('[data-notr]')) return;
+  TR_ATTRS.forEach(a => {
+    const v = el.getAttribute(a); if (!v) return;
+    const all = trSrc.get(el) || {}; if (all[a] && all[a].out === v) return;
+    const out = tr(v); if (out !== v) { all[a] = { src: v, out }; trSrc.set(el, all); el.setAttribute(a, out); }
+  });
+}
+function trDom(root){
+  if (!FRON || !root) return;
+  if (root.nodeType === 3) { trText(root); return; }
+  if (root.nodeType !== 1) return;
+  trAttrs(root);
+  const w = document.createTreeWalker(root, 5); let n;
+  while ((n = w.nextNode())) { if (n.nodeType === 3) trText(n); else if (n.hasAttribute('placeholder') || n.hasAttribute('aria-label') || n.hasAttribute('title') || n.hasAttribute('alt')) trAttrs(n); }
+}
+/* Tillbaka till svenska: det som inte ritas om (dialogernas fasta knappar) får sin text tillbaka. */
+function trUndo(){
+  const w = document.createTreeWalker(document.body, 5); let n;
+  while ((n = w.nextNode())) { const o = trSrc.get(n); if (!o) continue; if (n.nodeType === 3) { if (n.data === o.out) n.data = o.src; } else TR_ATTRS.forEach(a => { if (o[a] && n.getAttribute(a) === o[a].out) n.setAttribute(a, o[a].src); }); trSrc.delete(n); }
+}
+const trObs = new MutationObserver(list => list.forEach(m => { if (m.type === 'childList') m.addedNodes.forEach(trDom); else if (m.type === 'characterData') trText(m.target); else trAttrs(m.target); }));
+function setLang(fr){
+  if (fr === FRON) return;
+  trMemo.clear();
+  if (fr) { FRON = true; trDom(document.body); trObs.observe(document.body, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: TR_ATTRS }); }
+  else { trObs.disconnect(); trUndo(); FRON = false; }
+  document.documentElement.lang = fr ? 'fr' : 'sv';
+}
+/* Är texten skriven på franska? Samma ord som looksFrench_ i Kod.gs. */
+const FR_WORDS = new Set('de des la le les et avec dans une un pour au aux sur sel poivre beurre eau farine huile ail oignon oignons cuire faire melanger ajouter cuillere puis'.split(' '));
+const SV_WORDS = new Set('och med till pa i som av den det ett tills ar ner ca cirka msk tsk krm dl salt vatten smor lok olja hacka koka stek blanda lagg gul'.split(' '));
+function looksFrench(text){
+  let f = (String(text).match(/(^|[^a-zà-ÿ])[dl]['’][a-zà-ÿ]/gi) || []).length, s = (String(text).match(/[åäö]/gi) || []).length;
+  norm(text).split(/[^a-z0-9]+/).forEach(w => { if (FR_WORDS.has(w)) f++; else if (SV_WORDS.has(w)) s++; });
+  return f > s;
+}
+const frMemo = new WeakMap();
+function isFrench(r){ if (!frMemo.has(r)) frMemo.set(r, looksFrench([r.title].concat(r.ingredients, r.steps || []).join('\n'))); return frMemo.get(r); }
+/* Råvaror på franska till svenska, för säsongen, filtret och sökningen. Längst först, så att pomme de terre inte blir äpple. */
+const FOOD = LX.food.map(([f, sv]) => ({ re: new RegExp('(^| )(?:' + f + ')(?= |$)', 'g'), sv }));
+function frFood(t){ let s = ' ' + norm(t).replace(/[^a-z0-9]+/g, ' ') + ' '; FOOD.forEach(x => { s = s.replace(x.re, '$1' + x.sv); }); return s.trim(); }
+/* Receptets namn och ingredienser på svenska: originalet om det är översatt, annars med franska råvaror utbytta. */
+function svText(r){
+  if (r.sv) return { title: r.sv.title, ingredients: r.sv.ingredients };
+  return isFrench(r) ? { title: frFood(r.title), ingredients: r.ingredients.map(frFood) } : r;
+}
+/* Recepten på franska. Originalet ligger i r.sv; det är alltid det som redigeras och sparas (orig). */
+const TR_FIELDS = ['title', 'description', 'ingredients', 'steps', 'notes'];
+const orig = r => { if (!r || !r.sv) return r; const o = Object.assign({}, r, r.sv); delete o.sv; delete o.full; return o; };
+function localizeRecipe(r){
+  const T = D.tr || {}, base = r.sv || r, title = !isShelf(r) && T.ord && T.ord[base.title], full = T.rec && T.rec[r.id];
+  if (!title && !full) return;
+  if (!r.sv) { r.sv = {}; TR_FIELDS.forEach(k => { r.sv[k] = r[k]; }); }
+  if (title) r.title = title;
+  if (full) { r.full = true; ['description', 'ingredients', 'steps', 'notes'].forEach(k => { r[k] = full[k]; }); }
+}
+/* Tar emot datan från servern. På svenska används den som den är. På franska visas en kopia, så att det som sparas i telefonen är orört. */
+let D0 = null;
+/* Översättningar som telefonen har hämtat, tills de följer med datan från servern. Ett recept gäller bara så länge originalet är detsamma. */
+const trGot = { ord: {}, rec: {} }, srcOf = r => JSON.stringify(TR_FIELDS.map(k => r[k]));
+function setData(data){
+  D0 = D = data; restorePrefs();
+  setLang(!!data.langOn && prefGet(LANG_KEY) === 'fr');
+  trMemo.clear();
+  if (!FRON) return;
+  D = Object.assign({}, data, { recipes: data.recipes.map(r => Object.assign({}, r)), tr: { ord: Object.assign({}, trGot.ord, data.tr && data.tr.ord), rec: {} } });
+  D.recipes.forEach(r => { const g = trGot.rec[r.id]; if (g && g.src === srcOf(r)) D.tr.rec[r.id] = g.t; });
+  Object.assign(D.tr.rec, data.tr && data.tr.rec);
+  D.recipes.forEach(localizeRecipe);
+}
+/* Namn, taggar och råvaror som saknar översättning hämtas i omgångar i bakgrunden. */
+let namesBusy = false; const namesTried = new Set();
+async function translateMissing(){
+  if (!FRON || !D.ai || !KEY || namesBusy) return;
+  const want = new Set(), add = t => { t = String(t || '').trim(); if (t && !trOrd(t) && !namesTried.has(t)) want.add(t); };
+  D.recipes.forEach(r => { if (!isShelf(r) && !r.sv && !isFrench(r)) add(r.title); r.tags.forEach(t => { if (!isTT({ tags: [t] }) && !trWord(t)) add(t); }); });
+  D.season.forEach(s => { if (!TXT.has(s.category)) add(s.category); if (s.tips) add(s.tips); s.items.forEach(it => { add(it); add(it.split('(')[0]); }); });
+  const list = [...want].slice(0, 80); if (!list.length) return;
+  namesBusy = true; list.forEach(t => namesTried.add(t));
+  let ok = false;
+  try {
+    const got = await serverRun('translateNames', list);
+    if (FRON && got && Object.keys(got).length) {
+      ok = true; Object.assign(trGot.ord, got); Object.assign(D.tr.ord, got); trMemo.clear(); D.recipes.forEach(localizeRecipe);
+      render(); if (S.detail) refreshOpen();
+    }
+  } catch (e) {}
+  namesBusy = false;
+  if (ok) translateMissing();
+}
+/* Hela receptet översätts första gången det öppnas och sparas hos servern. */
+const trState = {};
+const needsTr = r => FRON && !!D.ai && !r.full && !isShelf(r) && !!(r.ingredients.length || r.steps.length) && !isFrench(orig(r));
+async function translateRecipe(id){
+  if (trState[id]) return;
+  trState[id] = 'busy';
+  try {
+    const got = await serverRun('translateRecipe', id);
+    if (!FRON) { delete trState[id]; return; }
+    if (got && got.ingredients) { const r = byId(id); if (r) { trGot.rec[id] = { src: srcOf(orig(r)), t: got }; D.tr.rec[id] = got; localizeRecipe(r); } delete trState[id]; } else trState[id] = 'same';
+  } catch (e) { trState[id] = 'fail'; }
+  if (S.detail && S.detail.id === id) refreshOpen();
+  if (S.cook && S.cook.id === id) drawCook();
+}
+/* Raden i receptet: översätts, översatt (med originalet ett tryck bort) eller gick inte. */
+function trLine(r, showOrig){
+  if (!FRON) return '';
+  const t = r.full ? `${showOrig ? 'Originalet på svenska.' : 'Översatt automatiskt.'} <button class="link" data-act="trOrig">${showOrig ? 'Visa översättningen' : 'Visa originalet'}</button>`
+    : !needsTr(r) || trState[r.id] === 'same' ? '' : trState[r.id] === 'fail' ? 'Översättningen gick inte att hämta. <button class="link" data-act="trRetry">Försök igen</button>' : 'Översätter receptet …';
+  return t && `<p class="muted" style="margin:4px 0 0;font-size:.87rem" aria-live="polite">${t}</p>`;
+}
+function switchLang(){
+  const v = FRON ? 'sv' : 'fr';
+  try { localStorage.setItem(LANG_KEY, v); } catch (e) {}
+  if (D0) { D0.prefs = Object.assign({}, D0.prefs); D0.prefs[LANG_KEY] = v; }
+  closeDlg(); setData(D0); render(); window.scrollTo(0, 0);
+  /* Servern får veta språket först, så att den svarar på rätt språk när datan hämtas om. */
+  pushPrefs(true);
+}
+
 /* ================= Säsong ================= */
 const STOP = new Set(['och','i','från','slutet','början']);
-function norm(s){ return String(s).toLowerCase().replace(/[åä]/g,'a').replace(/ö/g,'o').replace(/é/g,'e'); }
+function norm(s){ return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/æ/g,'ae'); }
 function stemOf(item){ const main = String(item).split('(')[0].trim().split(/\s+/).filter(w => !STOP.has(w.toLowerCase())); const w = norm(main[main.length - 1] || ''); return w.length > 5 ? w.slice(0, 5) : w; }
 function seasonFor(month){ return D.season.filter(s => s.month === month); }
 /* Säsongsråvaran som ord: "Morötter (lagrade)" ger hela ordet "morotter" och roten "morott" (utan pluraländelse). */
@@ -704,6 +1779,7 @@ function allSeasonKeys(){
 }
 /* Svarar med råvarorna i säsong, huvudråvarorna först. main = hur många av dem som är huvudråvaror (resten är smaksättare). */
 function seasonMatchesRaw(r, month){
+  r = svText(r);
   const title = wordsOf(r.title), words = recipeWords(r), main = new Set(), minor = new Set();
   let titleHit = false;
   seasonStems(month).forEach(({ key, label }) => {
@@ -753,7 +1829,7 @@ const shelfNames = () => [...new Set(D.recipes.map(r => r.shelf).filter(Boolean)
  * En version är ändringar mot grundreceptet: byt (fran/till), lagg_till, ta_bort, ta_bort_steg (grundreceptets steg som innehåller texten), steg_forst, steg och tips. */
 const VERSION_SEASONS = [['var', 'Vår'], ['sommar', 'Sommar'], ['host', 'Höst'], ['vinter', 'Vinter']];
 const VERSION_LEVELS = [['enkel', 'Enkel'], ['', 'Grund'], ['avancerad', 'Avancerad']];
-const hasVersions = r => !!(D.versionsOn && r.versions && Object.keys(r.versions).length);
+const hasVersions = r => !!(!r.sv && D.versionsOn && r.versions && Object.keys(r.versions).length);
 const seasonNow = () => ['vinter', 'vinter', 'var', 'var', 'var', 'sommar', 'sommar', 'sommar', 'host', 'host', 'host', 'vinter'][new Date().getMonth()];
 /* Receptet visas alltid som grundrecept tills man väljer en version under ⋯ (Victor, nov 2026: versionerna ska inte synas hela tiden). */
 const defaultVer = () => ({ season: '', level: '' });
@@ -787,7 +1863,15 @@ const versionIng = (r, sel) => withVersion(r, sel).ing.filter(x => x.kind !== 'd
  * "1 gul lök" ger "lok", som hittar "löken". Nämner steget en rubrik ("såsen") visas hela den delen. */
 const UNITS = new Set(['g', 'kg', 'hg', 'mg', 'l', 'dl', 'cl', 'ml', 'msk', 'tsk', 'krm', 'st', 'burk', 'burkar', 'paket', 'förp', 'nypa', 'knippe', 'kvist', 'kvistar', 'skiva', 'skivor', 'bit', 'bitar', 'näve', 'cm', 'liten', 'litet', 'stor', 'stort', 'stora', 'små']);
 const STEP_STOP = new Set(['och', 'med', 'till', 'den', 'det', 'som', 'för', 'att', 'från', 'över', 'under', 'eller', 'tills', 'sedan', 'lite', 'mer', 'alla', 'resten']);
+const FR_UNITS = /^(?:(?:g|kg|mg|l|dl|cl|ml|cm|cuill[eè]res?|c\.?|cs|cc|[aà]|soupe|caf[eé]|s\.?|pinc[eé]es?|gousses?|bottes?|brins?|branches?|tranches?|feuilles?|boites?|bo[iî]tes?|paquets?|sachets?|verres?|tasses?|poign[eé]es?|filets?|morceaux?|t[eê]tes?|pots?|noisettes?|noix(?= de)|un|une|quelques|environ|env\.?|petite?s?|grosse?s?|gros|grande?s?|belles?|beaux?|bonnes?|de|du|des|la|le|les)\s+|d['’]\s*|l['’]\s*)/i;
+const frRoot = w => w.length > 3 ? w.replace(/[sx]$/, '') : w;
 function ingWord(line){
+  /* På franska står huvudordet först: "2 gousses d’ail hachées" ger ail. */
+  if (looksFrench(' ' + line) || (FRON && !/[åäö]/i.test(line))) {
+    let s = String(line).split('(')[0].replace(/^[\s\d½¼¾⅓⅔.,\/–-]+/, ''), was;
+    do { was = s; s = s.replace(FR_UNITS, ''); } while (s !== was);
+    return norm(s.split(/[\s,'’]+/)[0] || '').replace(/[^a-z0-9]/g, '');
+  }
   const s = String(line).split('(')[0].split(/,\s/)[0].replace(/\s+(till|efter|för|att|eller)\s.*$/i, '');
   const w = s.split(/\s+/).filter(x => x && !/^[\d½¼¾⅓⅔.,–-]+$/.test(x) && !UNITS.has(x.toLowerCase()));
   return norm(w[w.length - 1] || '').replace(/[^a-z0-9]/g, '');
@@ -796,8 +1880,9 @@ function ingWord(line){
 const wordRoot = w => w.replace(/(arna|erna|orna|na|en|et|n)$/, '');
 /* Ett ord i steget hör till ingrediensen om orden börjar likadant tillräckligt långt (kokosgrädden hittar kokosgrädde men inte kokosmjölk),
  * eller om ingrediensen börjar med hela ordet (vitlöken hittar vitlöksklyfta, lime hittar limejuice). */
-function ingHits(word, stepWords){
+function ingHits(word, stepWords, fr){
   if (word.length < 3) return false;
+  if (fr) return stepWords.some(w => frRoot(w) === frRoot(word));
   const need = word.length <= 4 ? word.length : Math.max(4, Math.min(word.length - 2, 6));
   return stepWords.some(w => {
     let n = 0; while (n < w.length && n < word.length && w[n] === word[n]) n++;
@@ -807,15 +1892,16 @@ function ingHits(word, stepWords){
 }
 /* Svarar med en lista per steg: ingrediensraderna (som { text, kind }) som steget nämner. */
 function stepIngredients(V){
+  const fr = looksFrench(V.ing.concat(V.steps).map(x => x.text).join('\n'));
   const sections = []; let cur = { name: '', items: [] }; sections.push(cur);
   V.ing.forEach(x => { if (isHead(x.text)) { cur = { name: headName(x.text), items: [] }; sections.push(cur); } else if (x.kind !== 'del') cur.items.push(x); });
   return V.steps.map(s => {
     const words = norm(s.text).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !STEP_STOP.has(w));
     const out = [];
     sections.forEach(sec => {
-      const hw = sec.name && norm(sec.name).replace(/[^a-z0-9 ]/g, '').split(/\s+/).pop();
-      const whole = hw && (ingHits(hw, words) || words.some(w => wordRoot(w).length >= 3 && hw.endsWith(wordRoot(w))));
-      const hits = sec.items.filter(x => !out.includes(x) && ingHits(ingWord(x.text), words));
+      const hw = sec.name && norm(sec.name).replace(/[^a-z0-9 ]/g, ' ').trim().split(/\s+/)[fr ? 'shift' : 'pop']();
+      const whole = hw && (ingHits(hw, words, fr) || !fr && words.some(w => wordRoot(w).length >= 3 && hw.endsWith(wordRoot(w))));
+      const hits = sec.items.filter(x => !out.includes(x) && ingHits(ingWord(x.text), words, fr));
       /* Nämns delen men ingen av dess ingredienser ("ringla över såsen") visas delens namn. */
       if (hits.length) out.push(...hits); else if (whole) out.push({ text: sec.name, kind: 'sec' });
     });
@@ -855,7 +1941,7 @@ function versionBar(r, sel){
 /* Formuläret för versionerna (bara för dem som har funktionen). dlgCtx.vers är arbetskopian, dlgCtx.vkey den version som visas. */
 const VERSION_ALL = [['var', 'Vår'], ['sommar', 'Sommar'], ['host', 'Höst'], ['vinter', 'Vinter'], ['enkel', 'Enkel'], ['avancerad', 'Avancerad']];
 function openVersions(id, key){
-  const r = byId(id); if (!r) return;
+  const r = orig(byId(id)); if (!r) return;
   S.detail = null;
   showDlg('', { recipeId: id, vers: JSON.parse(JSON.stringify(r.versions || {})), vkey: key || seasonNow() });
   drawVersions();
@@ -927,6 +2013,7 @@ function render(){
   $('#main').innerHTML = ({ home: viewHome, recipes: viewRecipes, chef: viewChef, season: viewSeason, people: viewPeople })[S.tab]();
   if (tilesX && $('.otiles')) $('.otiles').scrollLeft = tilesX;
   const focEl = focSel && $('#main ' + focSel); if (focEl) focEl.focus({ preventScroll: true });
+  trDom($('#main'));
   fitPanel();
   if (panel && $('#optPanel') && S.panel === panel.k) $('#optPanel').scrollTop = panel.y;
   const now = keep && document.getElementById(keep.id);
@@ -976,7 +2063,7 @@ function homeSeason(meals){
     .sort((a, b) => a.late - b.late || b.n - a.n || a.r.title.localeCompare(b.r.title, 'sv')).slice(0, RECENT_MAX).map(x => x.r);
 }
 /* Under rätten på Hem: huvudråvarorna som är i säsong, t.ex. "Grönkål, granatäpple". */
-function seasonLine(r){ const h = seasonMatches(r, thisMonth()), t = h.slice(0, h.main || 0).join(', '); return t.charAt(0).toUpperCase() + t.slice(1); }
+function seasonLine(r){ const h = seasonMatches(r, thisMonth()), t = h.slice(0, h.main || 0).join(', '); return capFirst(t); }
 /* Klart på 30 minuter: 1 till QUICK_MAX minuter, favoriter först och sedan kortast tid. */
 const QUICK_MAX = 30, HOME_MEALS = 40;
 const isQuick = r => Number(r.time) >= 1 && Number(r.time) <= QUICK_MAX;
@@ -1062,7 +2149,7 @@ function viewHome(){
   const std = me().book === stdBook() || !stdBook(), book = D.books.find(b => b.id === me().book) || {}, hero = $('#heroSrc');
   const src = std ? hero && hero.getAttribute('src') : book.photo && photoUrl(book.photo, 200);
   return `<div class="homepage">
-    <div class="hometop">${src ? `<img class="heroface" src="${src}" alt="">` : ''}<span class="brand">${std ? 'Kokboken' : esc(bookLabel(me().book))}</span><button class="iconbtn homeadj" data-act="homeParts" aria-label="Välj vad som visas på Hem">${ICONS.filter}</button><button class="avatar" data-act="menu" aria-label="Meny för ${esc(me().name || '')}">${esc((me().name || '?').slice(0, 1))}</button></div>
+    <div class="hometop">${src ? `<img class="heroface" src="${src}" alt="">` : ''}<span class="brand">${std ? 'Kokboken' : esc(bookLabel(me().book))}</span>${D.langOn ? `<button class="iconbtn langbtn" data-act="lang" data-notr aria-label="${FRON ? 'Byt till svenska' : 'Passer en français'}" lang="${FRON ? 'sv' : 'fr'}">${FRON ? 'SV' : 'FR'}</button>` : ''}<button class="iconbtn homeadj" data-act="homeParts" aria-label="Välj vad som visas på Hem">${ICONS.filter}</button><button class="avatar" data-act="menu" aria-label="Meny för ${esc(me().name || '')}">${esc((me().name || '?').slice(0, 1))}</button></div>
     <h1 class="htitle">Vad blir det i dag?</h1>
     <form id="homeForm" class="homeform" role="search"><input type="search" id="homeQ" placeholder="${D.ai ? 'Sök eller fråga' : 'Sök recept'}" aria-label="${D.ai ? 'Sök recept eller fråga kocken' : 'Sök recept'}" value="${esc(S.homeQ)}" autocomplete="off" enterkeyhint="search"><button type="button" id="homeX" data-act="homeClear" aria-label="Töm rutan" ${S.homeQ ? '' : 'hidden'}>✕</button></form>
     <div id="homeBody">${homeBody()}</div>
@@ -1096,8 +2183,9 @@ function facetsOf(r){
     if (found.length) found.forEach(([k, v]) => v.forEach(n => f[k].add(n)));
     else f.ovrigt.add(t.trim().charAt(0).toUpperCase() + t.trim().slice(1));
   });
-  norm(r.title).split(/[^a-z0-9]+/).filter(Boolean).forEach(w => TYPE_WORDS.forEach(([st, n]) => { if (st.length > 3 ? w.includes(st) : w === st) f.typ.add(n); }));
-  const words = norm(r.ingredients.join(' ') + ' ' + r.title).split(/[^a-z0-9]+/).filter(Boolean);
+  const x = svText(r);
+  norm(x.title).split(/[^a-z0-9]+/).filter(Boolean).forEach(w => TYPE_WORDS.forEach(([st, n]) => { if (st.length > 3 ? w.includes(st) : w === st) f.typ.add(n); }));
+  const words = norm(x.ingredients.join(' ') + ' ' + x.title).split(/[^a-z0-9]+/).filter(Boolean);
   INGR_WORDS.forEach(([st, n]) => { if (words.some(w => st.length <= 3 ? w === st || w === st + 'en' : w.startsWith(st))) f.ingr.add(n); });
   /* Middag och Lunch räknas som huvudrätter (isMeal), så Huvudrätt under Måltid visar alla. */
   if (isMeal(r)) f.maltid.add('Huvudrätt');
@@ -1172,7 +2260,7 @@ function filterHtml(list){
     const counts = new Map();
     list.forEach(r => facetsOf(r)[k].forEach(v => counts.set(v, (counts.get(v) || 0) + 1)));
     if (!counts.size) return '';
-    const opts = [...counts.entries()].sort((a, b) => (a[0] === 'I säsong nu' ? -1 : b[0] === 'I säsong nu' ? 1 : 0) || a[0].localeCompare(b[0], 'sv'));
+    const opts = [...counts.entries()].sort((a, b) => (a[0] === 'I säsong nu' ? -1 : b[0] === 'I säsong nu' ? 1 : 0) || tr(a[0]).localeCompare(tr(b[0]), 'sv'));
     return `<details class="fpart" data-k="${k}" ${(S.panelParts ? S.panelParts.includes(k) : S.f[k].size) ? 'open' : ''}><summary>${esc(label)}${S.f[k].size ? ` <span class="count">${S.f[k].size}</span>` : ''}</summary>
       <div class="chips">${opts.map(([v, n]) => `<button class="chip" data-act="facetPick" data-k="${k}" data-v="${esc(v)}" aria-pressed="${S.f[k].has(v)}">${esc(v)} <span class="muted">${n}</span></button>`).join('')}</div></details>`;
   }).join('');
@@ -1187,7 +2275,7 @@ function viewRecipes(){
   /* Växlaren Recept/Att testa syns först när det finns något att testa (eller man redan står i Att testa). */
   const title = canAdd && (nTests || S.tt === 'only')
     ? `<h2 class="sec tabhead"><button data-act="tt" data-v="without" aria-pressed="${S.tt !== 'only'}">Recept</button><button data-act="tt" data-v="only" aria-pressed="${S.tt === 'only'}">Att testa${nTests ? ` <span class="count">${nTests}</span>` : ''}</button></h2>`
-    : `<h2 class="sec">${esc(own ? 'Recept' : `${gen(bookName(book))} kokbok`)}</h2>`;
+    : `<h2 class="sec">${esc(own ? 'Recept' : genBook(bookName(book)))}</h2>`;
   /* Med rutorna framme ligger Nytt där. Annars finns ＋ bredvid rubriken. */
   const tiles = (list.length || (own && D.totest.length)) && !(canAdd && S.tt === 'only' && !nTests);
   const shown = list.filter(r => shelfOk(r) && (!canAdd || (S.tt === 'only') === isTT(r))), P = recPrefs(), search = list.length || (own && D.totest.length);
@@ -1263,12 +2351,21 @@ function searchStem(w){
   const re = new RegExp('(^|[^a-z0-9])' + s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   return { test: h => re.test(h), toString: () => s };
 }
-const searchWords = q => norm(q).split(/[\s,]+/).filter(Boolean).map(searchStem);
+const searchWords = q => FRON ? frSearch(q) : norm(q).split(/[\s,]+/).filter(Boolean).map(searchStem);
+/* På franska: varje ord hittar både det franska ordet och det svenska (soupe hittar taggen Soppa, poireau hittar purjolök i ett recept som inte är översatt). */
+const FR_STOP = new Set(['de', 'du', 'des', 'd', 'l', 'la', 'le', 'les', 'a', 'au', 'aux', 'et', 'en', 'avec']);
+function frSearch(q){
+  let s = ' ' + norm(q).replace(/[^a-z0-9]+/g, ' ').trim() + ' '; const out = [];
+  const word = (fr, sv) => { const alt = [searchStem(frRoot(fr.length > 5 ? fr.replace(/es$/, '') : fr))].concat(sv.map(searchStem)); out.push({ test: h => alt.some(w => searchHas(h, w)), toString: () => fr }); };
+  FOOD.forEach(x => { s = s.replace(x.re, (m, a) => { const f = m.trim(); word(f, [x.sv]); return a; }); });
+  s.split(' ').filter(w => w && !FR_STOP.has(w)).forEach(w => { const t = TAGREV.get(w) || TAGREV.get(frRoot(w)); word(w, t ? [norm(t)] : []); });
+  return out;
+}
 /* Finns ordet i texten? En kort stam (se searchStem) måste stå i början av ett ord. */
 const searchHas = (h, w) => typeof w === 'string' ? h.includes(w) : w.test(h);
 /* Poäng för ett recept, 0 = något ord saknas. Ord i namnet väger mest (i början av ett ord i namnet allra mest), sedan taggar, sist ingredienser och beskrivning. */
 function searchScore(r, words){
-  const t = norm(r.title), tags = norm(r.tags.join(' ')), rest = norm(r.ingredients.join(' ') + ' ' + (r.description || '') + ' ' + (r.shelf || ''));
+  const t = norm(r.title), tags = norm(r.tags.join(' ')), rest = norm(r.ingredients.join(' ') + ' ' + (r.description || '') + ' ' + (r.shelf || '') + (r.sv ? ' ' + r.sv.title + ' ' + r.sv.ingredients.join(' ') : ''));
   let s = 0;
   for (const w of words) {
     const p = typeof w === 'string' ? t.indexOf(w) : w.test(t) ? 1 : -1;
@@ -1370,25 +2467,26 @@ function openHelp(){
   const sec = (h, p) => `<h3>${h}</h3><p>${p}</p>`;
   const reader = isReader();
   showDlg(`<h2>Så fungerar Kokboken</h2><div class="help">
-    ${sec('Hitta recept', 'Sök på flera ord i vilken ordning som helst, t.ex. kyckling kokos. Det du senast har öppnat ligger på Hem. Filter och Sortera ligger bredvid rubriken och fäller ut en panel över recepten, och listan ändras direkt när du väljer. Tryck utanför panelen för att stänga. Under Sortera kan du välja Kategorier, och då fäller du ihop en kategori genom att trycka på rubriken.')}
-    ${sec('Recept', reader ?'Här finns kokbokens recept. Sök, filtrera och sortera överst. Öppna ett recept för att se ingredienser och steg, ändra antal portioner eller laga det steg för steg med Laga nu.' : 'Här finns era recept. Lägg till med Nytt recept: skriv in, fotografera ett recept eller hämta från en länk. Finns det andra kokböcker att läsa byter du med knappen Kokbok bredvid sökrutan, och kan spara deras recept i er egen.')}
-    ${sec('Favoriter', 'Hjärtat ' + HEART + ' visar de recept ni tycker allra bäst om. Med knappen Favoriter i Recept ser du bara dem.' + (reader ? '' : ' Tryck på hjärtat bredvid Laga nu i ett recept för att göra det till favorit, och en gång till för att ta bort det.'))}
-    ${sec('Bra matlåda', 'Rätter som blir bra matlåda. Med knappen Matlåda i Recept ser du bara dem.' + (reader ? '' : ' Tryck på lådan bredvid hjärtat i ett recept för att märka det.'))}
-    ${sec('Laga nu', 'Stor text och avbockning, och under varje steg står ingredienserna som behövs. Står det en tid i steget kan du starta en timer. Skärmen hålls tänd.' + (reader ? '' : ' När ni är klara kan ni skriva en anteckning till nästa gång, och den hamnar under Tips i receptet.') + (reader ? ' Med Ingredienser skickar du det du behöver köpa som sms eller kopierar det.' : ' Under ⋯ i ett recept skickar Dela ingredienserna det du behöver köpa som sms, eller kopierar det.'))}
-    ${reader ? '' : sec('Att testa', 'Recept eller idéer ni vill prova. De visas för sig. Tryck på Lägg till som recept i receptet för att flytta det till Recept. Det flyttas också när ni har lagat det och tryckt Klart, vi har lagat den.')}
-    ${sec('I säsong', 'En rätt räknas som i säsong när en av dess huvudråvaror är det. Citron, morötter, potatis och räkor räknas bara om de står i receptets namn, och örter och lök aldrig ensamma. I fliken Säsong ser du månadens råvaror.')}
-    ${reader ? '' : sec('I bokhyllan', 'Har ni kokböcker hemma kan ni fotografera registret, så hamnar bokens recept i appen med sidnummer. När ni lagar ett kan ni fotografera sidan, så blir det ett riktigt recept. Under Bibliotek visas böckerna med omslag, och ett tryck på en bok visar dess recept.')}
-    ${D.ai ? sec('Fråga kocken', 'Bolla idéer, fråga om ersättningar eller vad ni kan laga med det ni har. Kocken känner till kokbokens recept och säsongen.' + (reader ? '' : ' Under din initial, Kockens stil, berättar ni vad ni gillar, så svarar kocken på ert sätt.')) : ''}
-    ${sec('Hem', 'Skriv i rutan för att söka bland recepten' + (reader ? '' : ' och i era böcker') + '.' + (D.ai ? ' Är det en fråga trycker du på Fråga kocken, så svarar kocken i fliken Kocken.' : '') + ' Under rutan står recepten du har öppnat senast, favoriterna, det som är klart på 30 minuter, bra matlådor och huvudrätterna. Tryck på en rubrik för att fälla ihop eller ut den. Med reglagen överst väljer du vad som visas.')}
-    ${reader ? '' : sec('Dela', 'Under din initial, Dela kokboken, bjuder du in andra. De kan få ändra eller bara läsa.')}
-    ${sec('På hemskärmen', 'Lägg Kokboken på telefonens hemskärm, så öppnas den som en app. Valen du gör, som sortering och filter, sparas i telefonen.')}
+    ${sec('Hitta recept', tr('Sök på flera ord i vilken ordning som helst, t.ex. kyckling kokos. Det du senast har öppnat ligger på Hem. Filter och Sortera ligger bredvid rubriken och fäller ut en panel över recepten, och listan ändras direkt när du väljer. Tryck utanför panelen för att stänga. Under Sortera kan du välja Kategorier, och då fäller du ihop en kategori genom att trycka på rubriken.'))}
+    ${sec('Recept', reader ?tr('Här finns kokbokens recept. Sök, filtrera och sortera överst. Öppna ett recept för att se ingredienser och steg, ändra antal portioner eller laga det steg för steg med Laga nu.') : tr('Här finns era recept. Lägg till med Nytt recept: skriv in, fotografera ett recept eller hämta från en länk. Finns det andra kokböcker att läsa byter du med knappen Kokbok bredvid sökrutan, och kan spara deras recept i er egen.'))}
+    ${sec('Favoriter', tr('Hjärtat ♥ visar de recept ni tycker allra bäst om. Med knappen Favoriter i Recept ser du bara dem.') + (reader ? '' : tr(' Tryck på hjärtat bredvid Laga nu i ett recept för att göra det till favorit, och en gång till för att ta bort det.')))}
+    ${sec('Bra matlåda', tr('Rätter som blir bra matlåda. Med knappen Matlåda i Recept ser du bara dem.') + (reader ? '' : tr(' Tryck på lådan bredvid hjärtat i ett recept för att märka det.')))}
+    ${sec('Laga nu', tr('Stor text och avbockning, och under varje steg står ingredienserna som behövs. Står det en tid i steget kan du starta en timer. Skärmen hålls tänd.') + (reader ? '' : tr(' När ni är klara kan ni skriva en anteckning till nästa gång, och den hamnar under Tips i receptet.')) + (reader ? tr(' Med Ingredienser skickar du det du behöver köpa som sms eller kopierar det.') : tr(' Under ⋯ i ett recept skickar Dela ingredienserna det du behöver köpa som sms, eller kopierar det.')))}
+    ${reader ? '' : sec('Att testa', tr('Recept eller idéer ni vill prova. De visas för sig. Tryck på Lägg till som recept i receptet för att flytta det till Recept. Det flyttas också när ni har lagat det och tryckt Klart, vi har lagat den.'))}
+    ${sec('I säsong', tr('En rätt räknas som i säsong när en av dess huvudråvaror är det. Citron, morötter, potatis och räkor räknas bara om de står i receptets namn, och örter och lök aldrig ensamma. I fliken Säsong ser du månadens råvaror.'))}
+    ${reader ? '' : sec('I bokhyllan', tr('Har ni kokböcker hemma kan ni fotografera registret, så hamnar bokens recept i appen med sidnummer. När ni lagar ett kan ni fotografera sidan, så blir det ett riktigt recept. Under Bibliotek visas böckerna med omslag, och ett tryck på en bok visar dess recept.'))}
+    ${D.ai ? sec('Fråga kocken', tr('Bolla idéer, fråga om ersättningar eller vad ni kan laga med det ni har. Kocken känner till kokbokens recept och säsongen.') + (reader ? '' : tr(' Under din initial, Kockens stil, berättar ni vad ni gillar, så svarar kocken på ert sätt.'))) : ''}
+    ${sec('Hem', tr(reader ? 'Skriv i rutan för att söka bland recepten.' : 'Skriv i rutan för att söka bland recepten och i era böcker.') + (D.ai ? tr(' Är det en fråga trycker du på Fråga kocken, så svarar kocken i fliken Kocken.') : '') + tr(' Under rutan står recepten du har öppnat senast, favoriterna, det som är klart på 30 minuter, bra matlådor och huvudrätterna. Tryck på en rubrik för att fälla ihop eller ut den. Med reglagen överst väljer du vad som visas.'))}
+    ${reader ? '' : sec('Dela', tr('Under din initial, Dela kokboken, bjuder du in andra. De kan få ändra eller bara läsa.'))}
+    ${!D.langOn ? '' : sec('Språk', tr('Med knappen FR eller SV överst på Hem byter du mellan svenska och franska. På franska översätts recepten automatiskt första gången du öppnar dem. Originalet ändras inte.'))}
+    ${sec('På hemskärmen', tr('Lägg Kokboken på telefonens hemskärm, så öppnas den som en app. Valen du gör, som sortering och filter, sparas i telefonen.'))}
   </div><div class="stickybar"><button class="btn primary" data-act="close">Klar</button></div>`);
 }
 function openMenu(){
   S.detail = null;
   const book = bookName(me().book), label = bookLabel(me().book);
   const std = me().book === stdBook() || !stdBook(), ownBook = D.books.find(b => b.id === me().book) || {};
-  showDlg(`<h2>${esc(me().name || '')}</h2><p class="muted" style="margin:0 0 6px">${esc(book)} · ${ROLE_NAMES[me().role] || ''}</p><div class="menulist">
+  showDlg(`<h2>${esc(me().name || '')}</h2><p class="muted" style="margin:0 0 6px">${esc(book)} · ${tr(ROLE_NAMES[me().role] || '')}</p><div class="menulist">
     ${isReader() ? '' : `<button data-act="shareBook"><strong>Dela kokboken</strong><small>Bjud in och dela länkar till ${esc(label)}</small></button>`}
     ${D.ai && !isReader() ? `<button data-act="chefStyle"><strong>Kockens stil</strong><small>Vad kocken vet om er och hur den svarar</small></button>` : ''}
     ${isReader() || std ? '' : `<button data-act="bookPhoto"><strong>Bild på Hem</strong><small>${ownBook.photo ? 'Byt bilden' : 'Lägg till en bild'} för ${esc(label)}</small></button>`}
@@ -1403,9 +2501,11 @@ function openRecipe(id, ver){
   rememberOpened(id);
   S.detail = { id, servings: r.servings, photo: 0, ver: ver || defaultVer(r) };
   drawDetail(); $('#dlgBody').scrollTop = 0;
+  if (needsTr(r)) translateRecipe(id);
 }
 function drawDetail(){
-  const d = S.detail, r = byId(d.id); if (!r) { closeDlg(); return; }
+  const d = S.detail, shown = byId(d.id); if (!shown) { closeDlg(); return; }
+  const r = d.orig ? orig(shown) : shown;
   const f = d.servings / (r.servings || 1);
   const V = withVersion(r, d.ver);
   /* I säsong: efter den valda versionens ingredienser (utbytta och borttagna räknas inte). */
@@ -1416,8 +2516,9 @@ function drawDetail(){
     ${pic(r) ? `<div class="herowrap">${r.photos.length ? `<button class="photobtn" data-act="viewPhoto" aria-label="Visa bilden stort"><img class="hero-photo" src="${photoUrl(r.photos[d.photo] || r.photos[0], 900)}" alt="${esc(r.title)}"></button>` : `<img class="hero-photo" src="${photoUrl(pic(r), 900)}" alt="Omslaget till ${esc(r.shelf)}">`}${edit ? `<button class="addphoto" data-act="addPhoto" aria-label="Lägg till bild">＋ Bild</button>` : ''}</div>`
       : edit ? `<button class="addphoto empty" data-act="addPhoto">＋ Lägg till bild</button>` : ''}
     <h2>${esc(r.title)}</h2>
-    ${foreign ? `<p class="muted" style="margin:0 0 4px;font-size:.9rem">Ur ${esc(gen(bookName(r.book)))} kokbok</p>` : ''}
+    ${foreign ? `<p class="muted" style="margin:0 0 4px;font-size:.9rem">Ur ${esc(genBook(bookName(r.book)))}</p>` : ''}
     ${r.description ? `<p style="margin:0;color:var(--muted)">${esc(r.description)}</p>` : ''}
+    ${trLine(shown, d.orig)}
     <div class="meta-row">
       ${r.time ? `<span>${r.time} min</span>` : ''}
       ${shelf ? '' : `<span class="stepper" aria-label="Portioner"><button data-act="serv" data-d="-1" aria-label="Färre portioner">−</button><span>${d.servings} port</span><button data-act="serv" data-d="1" aria-label="Fler portioner">+</button></span>`}
@@ -1455,12 +2556,13 @@ function drawDetail(){
 
 /* Redigera och skapa */
 function openEditor(r, extra){
-  r = r || { title: '', description: '', servings: 4, time: '', tags: [], ingredients: [], steps: [], notes: '', source: '', photos: [] };
+  r = orig(r) || { title: '', description: '', servings: 4, time: '', tags: [], ingredients: [], steps: [], notes: '', source: '', photos: [] };
   S.detail = null; S.pages = [];
   /* Nya recept och recept i Att testa har två knappar: Spara i receptboken och Spara i Att testa. Den som ligger först gäller också för Enter. */
   const test = isTT(r) || !!(extra && extra.test) || (!r.id && S.tab === 'recipes' && S.tt === 'only'), pair = !r.id || isTT(r);
   const saveBtn = (t, main) => `<button class="btn${main ? ' primary' : ''}" type="submit" data-test="${t}">${t ? 'Spara i Att testa' : 'Spara i receptboken'}</button>`;
   showDlg(`<h2>${r.id ? 'Redigera recept' : 'Nytt recept'}</h2>
+    ${FRON && r.id && !isFrench(r) && !isShelf(r) ? '<p class="muted" style="margin:0 0 10px">Du ändrar originalet på svenska. Översättningen görs om när du har sparat.</p>' : ''}
     <form id="editForm" data-id="${esc(r.id || '')}" data-totest="${esc(extra && extra.totestId || '')}">
       <label class="f" for="eTitle">Namn</label><input type="text" id="eTitle" required value="${esc(r.title)}">
       ${r.id && !isShelf(r) ? '' : `<div class="card" style="margin:14px 0 4px;padding:12px 14px">
@@ -1474,7 +2576,7 @@ function openEditor(r, extra){
       <div class="row" style="flex-wrap:nowrap"><div style="flex:1"><label class="f" for="eServ">Portioner</label><input type="number" id="eServ" min="1" value="${esc(r.servings || 4)}" inputmode="numeric"></div><div style="flex:1"><label class="f" for="eTime">Minuter</label><input type="number" id="eTime" min="0" value="${esc(r.time || '')}" inputmode="numeric"></div></div>
       <label class="f" for="eIng">Ingredienser <small>(en per rad; en rad som slutar med kolon blir en rubrik, t.ex. Sås:)</small></label><textarea id="eIng" rows="8">${esc(r.ingredients.join('\n'))}</textarea>
       <label class="f" for="eSteps">Gör så här <small>(ett steg per rad)</small></label><textarea id="eSteps" rows="8">${esc(r.steps.join('\n'))}</textarea>
-      <label class="f" for="eTags">Taggar <small>(med komma emellan, t.ex. indiskt, vardag, gryta)</small></label><input type="text" id="eTags" value="${esc(plainTags(r).join(', '))}"><div class="tagchips" id="eTagChips">${tagChips(plainTags(r).join(', '))}</div>
+      <label class="f" for="eTags">Taggar <small>(med komma emellan, t.ex. indiskt, vardag, gryta)</small></label><input type="text" id="eTags" value="${esc(plainTags(r).map(tagOut).join(', '))}"><div class="tagchips" id="eTagChips">${tagChips(plainTags(r).map(tagOut).join(', '))}</div>
       <label class="f" for="eNotes">Tips</label><textarea id="eNotes" rows="4">${esc(r.notes)}</textarea>
       <label class="f" for="eSource">Källa</label><input type="text" id="eSource" value="${esc(r.source)}">
       ${!r.id || r.book === me().book ? `<div class="row" style="flex-wrap:nowrap"><div style="flex:3"><label class="f" for="eShelf">Bok i bokhyllan <small>(valfritt)</small></label><input type="text" id="eShelf" list="eShelfList" autocomplete="off" value="${esc(r.shelf || '')}"></div><div style="flex:1"><label class="f" for="ePage">Sida</label><input type="text" id="ePage" inputmode="numeric" value="${esc(r.page || '')}"></div></div>${shelfList('eShelfList')}` : ''}
@@ -1487,7 +2589,7 @@ function openEditor(r, extra){
 /* Taggförslag under Taggar: vanliga taggar och de som används mest i kokböckerna man ser. Tryck för att lägga till eller ta bort. */
 const TAG_SUGGEST = ['Huvudrätt', 'Middag', 'Lunch', 'Vardag', 'Helg', 'Frukost', 'Förrätt', 'Efterrätt', 'Tillbehör', 'Sås', 'Soppa', 'Pasta', 'Gryta', 'Curry', 'Sallad'];
 function tagChips(value){
-  const cur = new Set(value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean)), seen = new Set(TAG_SUGGEST.map(t => t.toLowerCase())), count = {};
+  const cur = new Set(value.split(',').map(s => tagIn(s.trim()).toLowerCase()).filter(Boolean)), seen = new Set(TAG_SUGGEST.map(t => t.toLowerCase())), count = {};
   D.recipes.forEach(r => plainTags(r).forEach(t => { const k = t.trim(); if (!seen.has(k.toLowerCase())) count[k] = (count[k] || 0) + 1; }));
   const used = Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => t);
   return TAG_SUGGEST.concat(used).map(t => `<button type="button" class="chip" data-act="tagChip" data-t="${esc(t)}" aria-pressed="${cur.has(t.toLowerCase())}">${esc(t)}</button>`).join('');
@@ -1498,13 +2600,13 @@ async function saveEditor(form, by){
   const btn = by || form.querySelector('[type=submit]'), label = btn.textContent, toTest = btn.dataset.test ? btn.dataset.test === '1' : $('#eTest').checked;
   const lock = on => form.querySelectorAll('[type=submit]').forEach(b => { b.disabled = on; });
   const id = form.dataset.id || uid($('#eTitle').value);
-  const old = byId(id) || {};
+  const old = orig(byId(id)) || {};
   const r = Object.assign({}, old, {
     id, title: $('#eTitle').value.trim(), description: $('#eDesc').value.trim(),
     servings: Number($('#eServ').value) || 4, time: Number($('#eTime').value) || 0,
-    tags: $('#eTags').value.split(',').map(s => s.trim()).filter(s => s && s.toLowerCase() !== TT_TAG.toLowerCase()).concat(toTest ? [TT_TAG] : []),
+    tags: $('#eTags').value.split(',').map(s => tagIn(s.trim(), old.tags)).filter(s => s && s.toLowerCase() !== TT_TAG.toLowerCase()).concat(toTest ? [TT_TAG] : []),
     ingredients: lines($('#eIng').value), steps: lines($('#eSteps').value).map(s => s),
-    notes: $('#eNotes').value.trim(), source: $('#eSource').value.trim()
+    notes: $('#eNotes').value.trim(), source: sourceIn($('#eSource').value.trim())
   }, $('#eShelf') ? { shelf: $('#eShelf').value.trim(), page: $('#ePage').value.trim() } : {});
   if (!r.title) { toast('Receptet behöver ett namn.'); return; }
   lock(true); btn.textContent = 'Sparar …';
@@ -1568,13 +2670,13 @@ function fillEditor(r, info){
   if (form.dataset.id || !own || own === form.dataset.autoTitle) { set('#eTitle', r.title); form.dataset.autoTitle = String(r.title || '').trim(); }
   set('#eDesc', r.description); set('#eServ', r.servings); set('#eTime', r.time || '');
   /* Fotograferas en drink står taggarna Drink och Dryck kvar, så att receptet hamnar i kategorin Dryck. */
-  const tagEl = $('#eTags'), keep = tagEl ? tagEl.value.split(',').map(t => t.trim()).filter(t => ['drink', 'dryck'].includes(t.toLowerCase()) && !r.tags.some(x => x.toLowerCase() === t.toLowerCase())) : [];
-  set('#eTags', [...r.tags, ...keep].join(', ')); drawTagChips(); set('#eIng', r.ingredients.join('\n')); set('#eSteps', r.steps.join('\n')); set('#eNotes', r.notes); if (!(['Från foto', 'Från text'].includes(r.source) && $('#eSource').value.trim())) set('#eSource', r.source);
+  const tagEl = $('#eTags'), keep = tagEl ? tagEl.value.split(',').map(t => t.trim()).filter(t => ['drink', 'dryck'].includes(tagIn(t).toLowerCase()) && !r.tags.some(x => x.toLowerCase() === t.toLowerCase())) : [];
+  set('#eTags', [...r.tags.map(tagOut), ...keep].join(', ')); drawTagChips(); set('#eIng', r.ingredients.join('\n')); set('#eSteps', r.steps.join('\n')); set('#eNotes', r.notes); if (!(['Från foto', 'Från text'].includes(r.source) && $('#eSource').value.trim())) set('#eSource', tr(r.source));
   form.dataset.img = r.image || '';
-  info.innerHTML = `<span style="color:var(--dill);font-weight:600">Klart: ${r.ingredients.length} ingredienser och ${r.steps.length} steg.</span> Läs igenom och ändra det som behövs innan du sparar.`
+  info.innerHTML = `<span style="color:var(--dill);font-weight:600">Klart: ${r.ingredients.length} ingredienser och ${r.steps.length} steg.</span>${tr(' Läs igenom och ändra det som behövs innan du sparar.')}`
     + (r.ai ? ` <strong>Claude har läst av receptet. Kontrollera mängderna extra noga.</strong>` : r.guessed ? ` <strong>Sidan saknar receptformat, så appen har gissat vad som är ingredienser och steg. Kontrollera extra noga.</strong>` : '')
-    + (r.linked ? ' Receptet kommer från receptsidan som videon länkar till.' : '')
-    + (r.ingredients.length && !r.steps.length ? ' Stegen stod inte med, så dem får du skriva in själv.' : '')
+    + (r.linked ? tr(' Receptet kommer från receptsidan som videon länkar till.') : '')
+    + (r.ingredients.length && !r.steps.length ? tr(' Stegen stod inte med, så dem får du skriva in själv.') : '')
     + (r.image ? `<label class="toggle" style="margin-top:8px"><input type="checkbox" id="eImgKeep" checked><img src="${esc(r.image)}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:6px"> Spara bilden från sidan</label>` : '');
 }
 /* Recept från foto: bilderna förminskas i telefonen och läses av av Claude på servern.
@@ -1588,7 +2690,7 @@ async function photoToRecipe(files){
   try {
     for (const f of files.slice(0, MAX_PAGES - before)) S.pages.push(await resizeImage(f, 1600, 0.85));
     const n = S.pages.length;
-    info.textContent = `Claude läser av ${n === 1 ? 'receptet' : n + ' sidor'}. Det tar ungefär en halv minut …`;
+    info.textContent = (n === 1 ? 'Claude läser av receptet.' : `Claude läser av ${n} sidor.`).replace(/.*/, x => tr(x)) + tr(' Det tar ungefär en halv minut …');
     fillEditor(await serverRun('recipeFromPhoto', S.pages), info);
     info.insertAdjacentHTML('beforeend', `<div class="row" style="margin-top:8px"><span class="muted" style="font-size:.88rem">${n === 1 ? 'Läst av från 1 bild.' : `Läst av från ${n} sidor.`}</span>${n < MAX_PAGES ? '<button type="button" class="btn small" data-act="photoMore">Lägg till nästa sida</button>' : ''}</div>`);
   } catch (err) {
@@ -1624,11 +2726,11 @@ function chatHtml(){
   const lastProp = isReader() ? -1 : S.chat.map(m => !!m.recipe).lastIndexOf(true);
   if (S.chat.length) return S.chat.map((m, i) => `<div class="bubble ${m.role === 'user' ? 'me' : 'chef'}">${(m.role === 'user' ? esc(m.content) : chefFormat(m.content)).replace(/\n/g, '<br>')}</div>${i === lastProp ? propButtons(i) : ''}`).join('');
   const st = chefStarters(), cr = S.chatRecipe && byId(S.chatRecipe);
-  if (cr) return `<p class="muted" style="margin:0">Fråga om <b>${esc(cr.title)}</b>: ersättningar, säsong, enklare eller godare. ${canEdit(cr) ? 'När ni är överens visar kocken receptet med ändringarna, och du kan uppdatera det eller spara det som ett nytt recept.' : isReader() ? '' : 'När ni är överens kan du spara det som ett nytt recept i din kokbok.'}</p>
-    <div class="starters">${st.map(s => `<button class="chip" data-act="chefStart" data-q="${esc(s.q)}" ${D.chefLeft === 0 ? 'disabled' : ''}>${esc(s.label)}</button>`).join('')}</div>`;
-  const styleLine = isReader() ? '' : D.chefStyle ? ` Den svarar efter Kockens stil för ${esc(bookLabel(me().book))} (<button class="link" data-act="chefStyle">visa</button>).` : '';
-  return `<p class="muted" style="margin:0">Fråga om idéer, ersättningar eller vad du kan laga med det du har. Kocken känner till era recept och vad som är i säsong.${styleLine}${st.length ? ' Eller börja med något av det här:' : ''}</p>
-    ${st.length ? `<div class="starters">${st.map(s => s.act ? `<button class="chip" data-act="${s.act}" style="border-color:var(--enamel);color:var(--enamel)">${esc(s.label)}</button>` : `<button class="chip" data-act="chefStart" data-q="${esc(s.q)}"${s.fill ? ' data-fill="1"' : ''} ${D.chefLeft === 0 ? 'disabled' : ''}>${esc(s.label)}</button>`).join('')}</div>` : ''}`;
+  if (cr) return `<p class="muted" style="margin:0">Fråga om <b>${esc(cr.title)}</b>${tr(': ersättningar, säsong, enklare eller godare. ')}${canEdit(cr) ? tr('När ni är överens visar kocken receptet med ändringarna, och du kan uppdatera det eller spara det som ett nytt recept.') : isReader() ? '' : tr('När ni är överens kan du spara det som ett nytt recept i din kokbok.')}</p>
+    <div class="starters">${st.map(s => `<button class="chip" data-act="chefStart" data-q="${esc(tr(s.q))}" ${D.chefLeft === 0 ? 'disabled' : ''}>${esc(s.label)}</button>`).join('')}</div>`;
+  const styleLine = isReader() ? '' : D.chefStyle ? `${tr(` Den svarar efter Kockens stil för ${esc(bookLabel(me().book))}`)} (<button class="link" data-act="chefStyle">visa</button>).` : '';
+  return `<p class="muted" style="margin:0">${tr('Fråga om idéer, ersättningar eller vad du kan laga med det du har. Kocken känner till era recept och vad som är i säsong.')}${styleLine}${st.length ? tr(' Eller börja med något av det här:') : ''}</p>
+    ${st.length ? `<div class="starters">${st.map(s => s.act ? `<button class="chip" data-act="${s.act}" style="border-color:var(--enamel);color:var(--enamel)">${esc(s.label)}</button>` : `<button class="chip" data-act="chefStart" data-q="${esc(tr(s.q))}"${s.fill ? ' data-fill="1"' : ''} ${D.chefLeft === 0 ? 'disabled' : ''}>${esc(s.label)}</button>`).join('')}</div>` : ''}`;
 }
 /* Startfrågor i Fråga kocken (Victors val, dec 2026). fill = frågan läggs i rutan så att man skriver klart den själv. Sist en färdig fråga om en snabb rätt. */
 function chefStarters(){
@@ -1687,15 +2789,15 @@ function chatTools(){
 /* Uppdatera receptet: kocken skriver ut det överenskomna receptet, och receptets eget formulär öppnas med ändringarna ifyllda.
  * Favorit, bilder, lagad, bok och sida och versioner följer med (formuläret sparar ovanpå receptet). */
 async function updateFromChat(upto){
-  const id = S.chatRecipe, old = byId(id); if (!old) return;
+  const id = S.chatRecipe, old = orig(byId(id)); if (!old) return;
   const box = $('#propBtns'); if (box) box.innerHTML = '<p class="muted" style="margin:0">Kocken skriver ut receptet …</p>';
   const msgs = S.chat.slice(0, upto + 1).map(m => ({ role: m.role, content: m.content }));
   try {
-    const r = await serverRun('recipeFromChat', msgs, { recipeId: id });
+    const r = await serverRun('recipeFromChat', msgs, { recipeId: id, update: true });
     openEditor(old);
     const set = (s, v) => { const el = $(s); if (el && v != null && v !== '') el.value = v; };
     set('#eTitle', r.title); set('#eDesc', r.description); set('#eServ', r.servings); set('#eTime', r.time || '');
-    set('#eTags', r.tags.filter(t => t.toLowerCase() !== TT_TAG.toLowerCase()).join(', ')); drawTagChips();
+    set('#eTags', r.tags.filter(t => t.toLowerCase() !== TT_TAG.toLowerCase()).map(tagOut).join(', ')); drawTagChips();
     set('#eIng', r.ingredients.join('\n')); set('#eSteps', r.steps.join('\n')); set('#eNotes', r.notes);
     $('#editForm').insertAdjacentHTML('beforebegin', changeSummary(old, r));
   } catch (err) {
@@ -1771,8 +2873,8 @@ function openIntro(){
 /* Allergier står först i Kockens stil, på en egen rad. avoidOf läser tillbaka den (även den gamla raden "Undvik: …"), så att svaret
  * finns ifyllt nästa gång och inte försvinner när man svarar på frågorna igen eller väljer standardinställningar. */
 const AVOID_HEAD = 'Allergier och sådant vi inte äter: ';
-const avoidOf = s => { const m = String(s || '').match(/^(?:Allergier och sådant vi inte äter|Undvik): *(.+?)\.?$/m); return m ? m[1] : ''; };
-const avoidLines = a => a ? AVOID_HEAD + a + '.\nFölj det så strikt som det står. Vid allergi får det aldrig ingå, inte heller dolt i färdiga produkter. Påminn då om att läsa på förpackningen.' : '';
+const avoidOf = s => { const m = String(s || '').match(/^(?:Allergier och sådant vi inte äter|Undvik|Allergies et aliments à éviter)\s*: *(.+?)\.?$/m); return m ? m[1] : ''; };
+const avoidLines = a => a ? tr(AVOID_HEAD) + a + '.\n' + tr('Följ det så strikt som det står. Vid allergi får det aldrig ingå, inte heller dolt i färdiga produkter. Påminn då om att läsa på förpackningen.') : '';
 const introAvoid = () => ($('#inAvoid') && $('#inAvoid').value || '').trim().replace(/\.+$/, '');
 /* Standardstilen. Finns en allergi följer den med. Saknas serverns standardtext (gammal data) behålls den nuvarande texten. */
 function introStdText(){
@@ -1783,25 +2885,25 @@ function introStdText(){
 /* Sparar svaren. Står det redan något eget i Kockens stil frågar appen först, eftersom texten ersätts. */
 function introDone(text, msg){
   const a = introAvoid(), std = D.chefStd || {};
-  const go = () => { closeDlg(); call('chefStyle', { text }).then(() => toast((a ? `Sparat. Kocken tar hänsyn till: ${a}.` : msg) + ' Ändra under din initial, Kockens stil.')).catch(() => {}); };
+  const go = () => { closeDlg(); call('chefStyle', { text }).then(() => toast(tr(a ? `Sparat. Kocken tar hänsyn till: ${a}.` : msg) + tr(' Ändra under din initial, Kockens stil.'))).catch(() => {}); };
   const own = D.chefStyleSet && D.chefStyle && D.chefStyle !== (D.chefDefault || [std.svar, std.arlig, std.sasong, std.autentiskt, std.kansla].join('\n\n'));
-  if (own || (text && me().book === stdBook())) ask('Det här ersätter all text i Kockens stil. ' + (a ? `Det här följer med: ${a}.` : 'Ingen allergi följer med.'), 'Ersätt', go); else go();
+  if (own || (text && me().book === stdBook())) ask(tr('Det här ersätter all text i Kockens stil. ') + tr(a ? `Det här följer med: ${a}.` : 'Ingen allergi följer med.'), 'Ersätt', go); else go();
 }
 function introText(){
   const v = id => ($(id) && $(id).value || '').trim();
   const picked = g => [...document.querySelectorAll(`#dlgBody [data-act=introChip][data-g=${g}][aria-pressed=true]`)].map(b => b.dataset.v);
   /* Kokbokens standardstil (CHEF_STD i Kod.gs) är grunden, och svaren läggs till. */
   const std = D.chefStd || {}, diet = picked('diet'), kit = picked('kit'), L = [avoidLines(introAvoid()), std.svar, std.arlig];
-  if (v('#inLikes')) L.push(`Så lagar vi mat en vanlig vecka: ${v('#inLikes')}.`);
-  if (v('#inFavs')) L.push(`Några av våra favoriträtter: ${v('#inFavs')}. Föreslå gärna rätter i samma anda.`);
-  if (diet.length && !(diet.length === 1 && diet[0] === 'Äter allt')) L.push(`Kost: ${diet.filter(d => d !== 'Äter allt').join(', ').toLowerCase()}. Föreslå bara sådant som passar.`);
-  if (diet.includes('Glutenfritt')) L.push('Flagga tydligt dolt gluten (t.ex. sojasås, buljong, kryddblandningar, havre, pasta, bröd och mjöl) och ge det glutenfria alternativet.');
-  if (diet.includes('Laktosfritt')) L.push('Ge laktosfria alternativ till mejeriprodukter.');
+  if (v('#inLikes')) L.push(tr(`Så lagar vi mat en vanlig vecka: ${v('#inLikes')}.`));
+  if (v('#inFavs')) L.push(tr(`Några av våra favoriträtter: ${v('#inFavs')}. Föreslå gärna rätter i samma anda.`));
+  if (diet.length && !(diet.length === 1 && diet[0] === 'Äter allt')) L.push(tr(`Kost: ${diet.filter(d => d !== 'Äter allt').map(d => tr(d)).join(', ').toLowerCase()}. Föreslå bara sådant som passar.`));
+  if (diet.includes('Glutenfritt')) L.push(tr('Flagga tydligt dolt gluten (t.ex. sojasås, buljong, kryddblandningar, havre, pasta, bröd och mjöl) och ge det glutenfria alternativet.'));
+  if (diet.includes('Laktosfritt')) L.push(tr('Ge laktosfria alternativ till mejeriprodukter.'));
   if (v('#inKitOther')) kit.push(v('#inKitOther'));
-  if (kit.length) L.push(`Favoritkök: ${kit.join(', ').toLowerCase()}.`);
-  if ($('#inNew').checked) L.push('Tipsa gärna om rätter och kök vi aldrig har provat.');
+  if (kit.length) L.push(tr(`Favoritkök: ${kit.map(k => tr(k)).join(', ').toLowerCase()}.`));
+  if ($('#inNew').checked) L.push(tr('Tipsa gärna om rätter och kök vi aldrig har provat.'));
   L.push(std.autentiskt);
-  L.push(v('#inStyle') === 'feel' ? std.kansla : 'Skriv recept med exakta mått och tydliga, numrerade steg.');
+  L.push(v('#inStyle') === 'feel' ? std.kansla : tr('Skriv recept med exakta mått och tydliga, numrerade steg.'));
   if ($('#inSeason').checked) L.push(std.sasong);
   if (v('#inOther')) L.push(v('#inOther'));
   return L.filter(Boolean).join('\n');
@@ -1884,9 +2986,9 @@ function drawShelfImport(){
   const I = S.shelfImp, el = $('#shelfBody'); if (!I || !el) return;
   const n = I.items.filter(i => !i.skip).length, started = I.pages || I.busy || I.fails;
   const btn = $('#shelfPickBtn'); if (btn) btn.textContent = started ? '＋ Fotografera nästa sida' : 'Fotografera första sidan';
-  const status = I.busy ? `Claude läser sida ${I.pages + I.fails + 1}${I.queue.length ? `, ${I.queue.length} till väntar` : ''}. Ungefär en halv minut per sida. Du kan fotografera nästa sida under tiden.`
-    : I.pages ? `${I.pages} ${I.pages === 1 ? 'sida' : 'sidor'} läst, ${I.items.length} recept hittade. Har registret fler sidor? Fotografera nästa. Bocka ur det som inte ska med; fel namn eller sida rättar du sedan under Redigera.` : '';
-  el.innerHTML = `${status || I.fails ? `<p class="muted" style="margin:10px 0 0">${esc(status)}${I.fails ? ` <span style="color:var(--lingon)">${I.fails === 1 ? 'En bild' : I.fails + ' bilder'} gick inte att läsa: ${esc(I.err)}</span>` : ''}</p>` : ''}
+  const status = I.busy ? tr(I.queue.length ? `Claude läser sida ${I.pages + I.fails + 1}, ${I.queue.length} till väntar.` : `Claude läser sida ${I.pages + I.fails + 1}.`) + tr(' Ungefär en halv minut per sida. Du kan fotografera nästa sida under tiden.')
+    : I.pages ? tr(I.pages === 1 ? `1 sida läst, ${I.items.length} recept hittade.` : `${I.pages} sidor lästa, ${I.items.length} recept hittade.`) + tr(' Har registret fler sidor? Fotografera nästa. Bocka ur det som inte ska med; fel namn eller sida rättar du sedan under Redigera.') : '';
+  el.innerHTML = `${status || I.fails ? `<p class="muted" style="margin:10px 0 0">${esc(status)}${I.fails ? ` <span style="color:var(--lingon)">${I.fails === 1 ? 'En bild' : I.fails + ' bilder'} gick inte att läsa: ${esc(tr(I.err))}</span>` : ''}</p>` : ''}
     ${I.items.length ? `<ul class="shelflist">${I.items.map((it, i) => `<li><label><input type="checkbox" data-shelfi="${i}" ${it.skip ? '' : 'checked'}><span>${esc(it.title)}</span><small>${esc([it.page && 's. ' + it.page, it.tags.join(', '), it.dup && 'finns redan'].filter(Boolean).join(' · '))}</small></label></li>`).join('')}</ul>
     <div class="stickybar"><button class="btn primary" data-act="shelfSave" id="shelfSaveBtn" ${n && !I.busy ? '' : 'disabled'}>Spara ${n} recept</button><button class="btn" data-act="shelfPick">＋ Nästa sida</button><span class="spacer"></span><button class="btn" data-act="close">Avbryt</button></div>` : ''}`;
 }
@@ -1905,7 +3007,7 @@ async function shelfPhotos(files){
       got.forEach(x => { const k = norm(x.title); if (!seen.has(k)) { seen.add(k); I.items.push(x); } });
       I.pages++;
     } catch (e) { I.fails++; I.err = String(e && e.message || e).replace(/^Error:\s*/, ''); }
-    const have = new Set(D.recipes.filter(r => r.book === me().book && norm(r.shelf || '') === norm(name)).map(r => norm(r.title)));
+    const have = new Set(D.recipes.filter(r => r.book === me().book && norm(r.shelf || '') === norm(name)).map(r => norm(orig(r).title)));
     I.items.forEach(x => { if (!x.dup && have.has(norm(x.title))) { x.skip = true; x.dup = true; } });
   }
   I.busy = false;
@@ -1978,10 +3080,11 @@ function drawCook(){
 }
 /* Timer: tider i stegen ("Sjud i ca 20 minuter", "1–2 timmar") blir knappar. Vid ett intervall räknar timern på den kortare tiden. */
 function stepTimes(text){
-  const out = [], re = /(\d+(?:[,.]\d+)?)(?:\s*[–-]\s*(\d+(?:[,.]\d+)?))?\s*(timmar|timme|tim|minuter|minut|min)\b/gi;
+  const out = [], re = /(\d+(?:[,.]\d+)?)(?:\s*(?:[–-]|à|ou)\s*(\d+(?:[,.]\d+)?))?\s*(timmar|timme|tim|heures?|h|minuter|minutes?|minut|min|mn)\b(?:\s*(\d+)(?!\s*[\d°]))?/gi;
   let m; while ((m = re.exec(text)) && out.length < 2) {
-    const a = parseFloat(m[1].replace(',', '.')), h = /^tim/i.test(m[3]);
-    if (a > 0) out.push({ secs: Math.round(a * (h ? 3600 : 60)), label: m[1] + (m[2] ? '–' + m[2] : '') + (h ? ' tim' : ' min') });
+    const a = parseFloat(m[1].replace(',', '.')), h = /^(tim|h)/i.test(m[3]), plus = /^h/i.test(m[3]) && !m[2] && m[4] ? Number(m[4]) : 0; /* 1 h 30 */
+    if (m[4] && !plus) re.lastIndex -= m[4].length;
+    if (a > 0) out.push({ secs: Math.round(a * (h ? 3600 : 60)) + plus * 60, label: m[1] + (m[2] ? '–' + m[2] : '') + (h ? ' tim' : ' min') + (plus ? ' ' + plus : '') });
   }
   return out;
 }
@@ -2023,10 +3126,10 @@ function viewSeason(){ return `<div class="seasonpage"><h2 class="sec">I säsong
 function seasonHtml(){
   const m = S.month, rows = seasonFor(m), now = m === thisMonth();
   const tips = (rows.find(r => r.tips) || {}).tips;
-  return `<p class="muted" style="margin:0 0 10px">Det som är som bäst i Sverige${now ? ' just nu' : ''}${rows.some(r => /europa/i.test(r.category)) ? ', plus det som är i säsong längre söderut' : ''}.</p>
+  return `<p class="muted" style="margin:0 0 10px">${tr('Det som är som bäst i Sverige')}${now ? tr(' just nu') : ''}${rows.some(r => /europa/i.test(r.category)) ? tr(', plus det som är i säsong längre söderut') : ''}.</p>
     <div class="months">${MONTHS_SHORT.map((n, i) => `<button class="chip" data-act="month" data-m="${i + 1}" aria-pressed="${m === i + 1}">${n}${i + 1 === thisMonth() ? ' •' : ''}</button>`).join('')}</div>
     ${tips ? `<div class="tipcard">${esc(tips)}</div>` : ''}
-    ${rows.length ? `<div class="seasongrid">${rows.map(s => `<section class="card"><h3>${esc(s.category)}</h3><div class="produce">${s.items.map(it => { const [a, b] = it.split('('); return `<span>${esc(a.trim())}${b ? ` <small>(${esc(b)}</small>` : ''}</span>`; }).join('')}</div></section>`).join('')}</div>` : `<div class="empty">Ingen säsongsdata för den här månaden.</div>`}
+    ${rows.length ? `<div class="seasongrid">${rows.map(s => `<section class="card"><h3>${esc(s.category)}</h3><div class="produce">${s.items.map(it => { const [a, b] = tr(it).split('('); return `<span>${esc(a.trim())}${b ? ` <small>(${esc(b)}</small>` : ''}</span>`; }).join('')}</div></section>`).join('')}</div>` : `<div class="empty">Ingen säsongsdata för den här månaden.</div>`}
     ${now && (S.tab === 'season' || !S.f.arstid.has('I säsong nu')) ? '<button class="btn primary" style="margin-top:14px" data-act="seasonRecipes">Visa recept i säsong</button>' : ''}`;
 }
 
@@ -2036,11 +3139,11 @@ const smsHref = t => 'sms:?&body=' + encodeURIComponent(t);
 function openSms(t){ const a = document.createElement('a'); a.href = smsHref(t); a.target = '_top'; document.body.appendChild(a); a.click(); a.remove(); }
 const checkedLines = () => [...document.querySelectorAll('dialog[open] .checklist input:checked')].map(i => i.dataset.text);
 /* Sånt de flesta har hemma bockas inte i när man delar ingredienserna, även om raden börjar med en mängd. Ändra här. */
-const PANTRY = new Set(['vatten', 'salt', 'flingsalt', 'havssalt', 'peppar', 'svartpeppar', 'vitpeppar', 'olja', 'olivolja', 'rapsolja', 'matolja', 'isvatten']);
+const PANTRY = new Set(['vatten', 'salt', 'flingsalt', 'havssalt', 'peppar', 'svartpeppar', 'vitpeppar', 'olja', 'olivolja', 'rapsolja', 'matolja', 'isvatten', 'eau', 'sel', 'poivre', 'huile', 'fleur']);
 const isPantry = x => { const w = ingWord(x); return PANTRY.has(w) || /olja$/.test(w) || /^(ljummet|kallt|varmt|kokande) vatten/i.test(String(x).replace(/^[\d\s,.½¼¾⅓⅔–-]+(dl|ml|l|cl|msk|tsk|krm)?\s*/i, '')); };
 function openIngredients(sections, title){
   S.detail = null;
-  const isMain = x => /^\s*((ca|cirka|ungefär)\.?\s+)?[\d½¼¾⅓⅔]/i.test(x) && !/efter smak/i.test(x) && !isPantry(x);
+  const isMain = x => /^\s*((ca|cirka|ungefär|env|environ)\.?\s+)?[\d½¼¾⅓⅔]/i.test(x) && !/efter smak|au goût|selon/i.test(x) && !isPantry(x);
   let n = 0;
   showDlg(`<h2>${esc(title)}</h2>
     <p class="muted" style="margin:0 0 6px">Bocka i det du vill skicka. Kryddor och sånt ni brukar ha hemma är urbockat från början.</p>
@@ -2168,7 +3271,7 @@ async function copyReadLink(){
 }
 async function shareLink(p){
   const link = linkFor(p);
-  try { await navigator.share({ title: 'Kokboken', text: `Här är din länk till Kokboken, ${p.name}! Öppna den och lägg den på hemskärmen, så får du Kokboken som en app. Länken är personlig, så dela den inte vidare.`, url: link }); return; }
+  try { await navigator.share({ title: 'Kokboken', text: tr(`Här är din länk till Kokboken, ${p.name}! Öppna den och lägg den på hemskärmen, så får du Kokboken som en app. Länken är personlig, så dela den inte vidare.`), url: link }); return; }
   catch (e) { if (e && e.name === 'AbortError') return; }
   toast(await copyText(link) ? `Dela gick inte här, så länken till ${p.name} är kopierad i stället.` : 'Kunde inte dela.');
 }
@@ -2287,6 +3390,9 @@ document.addEventListener('keydown', e => { if (!viewer.open) return; if (e.key 
 
 /* ================= Händelser ================= */
 const A = {
+  lang: () => switchLang(),
+  trOrig: () => { const b = $('#dlgBody'), top = b.scrollTop; S.detail.orig = !S.detail.orig; drawDetail(); b.scrollTop = top; },
+  trRetry: () => { const id = S.detail.id; delete trState[id]; translateRecipe(id); drawDetail(); },
   reload: () => { $('#main').innerHTML = '<div class="loading">Hämtar kokboken …</div>'; load(); },
   tab: el => { closeDlg(); if (el.dataset.tab === 'chef') { openChefTab(); return; } S.tab = el.dataset.tab; S.panel = ''; if (S.tab === 'season') S.month = thisMonth(); if (S.tab === 'home') S.homeQ = ''; render(); window.scrollTo(0, 0); },
   menu: () => openMenu(),
@@ -2330,7 +3436,7 @@ const A = {
   shelfMore: el => { openShelfImport(el.dataset.name); if (el.dataset.cover) $('#coverInput').click(); },
   coverPick: () => { const b = $('#shelfName'); if (!b.value.trim()) { toast('Skriv först vilken bok det är.'); b.focus(); return; } $('#coverInput').click(); },
   lunch: () => { const r = S.detail && byId(S.detail.id); if (!r) return; const on = !isLunch(r); r.tags = r.tags.filter(t => !norm(t.trim()).startsWith('matlad')).concat(on ? ['Matlåda'] : []); drawDetail(); toast(on ? 'Bra matlåda' : 'Inte längre bland matlådorna.'); call('lunchbox', { id: r.id, value: on }).catch(() => {}); },
-  fav: () => { const r = S.detail && byId(S.detail.id); if (!r) return; r.favorite = !isFav(r); drawDetail(); toast(r.favorite ? 'Favorit ' + HEART : 'Inte längre favorit.'); call('favorite', { id: r.id, value: r.favorite }); },
+  fav: () => { const r = S.detail && byId(S.detail.id); if (!r) return; r.favorite = !isFav(r); drawDetail(); toast(r.favorite ? tr('Favorit') + ' ' + HEART : 'Inte längre favorit.'); call('favorite', { id: r.id, value: r.favorite }); },
   lunchFilter: () => { S.lunch = !S.lunch; render(); },
   favFilter: () => { S.fav = !S.fav; render(); },
   cook: () => openCook(),
@@ -2387,7 +3493,7 @@ const A = {
   timingToggle: () => { try { if (timingOn()) localStorage.removeItem('kokboken-tid'); else localStorage.setItem('kokboken-tid', '1'); } catch (e) {} closeDlg(); drawTiming(); },
   bookPhoto: () => { closeDlg(); $('#bookPhotoInput').click(); },
   photoNew: () => { openEditor(); S.pages = []; $('#recipePhotoInput').click(); },
-  tagChip: el => { const inp = $('#eTags'); const list = inp.value.split(',').map(s => s.trim()).filter(Boolean), t = el.dataset.t, i = list.findIndex(x => x.toLowerCase() === t.toLowerCase()); if (i >= 0) list.splice(i, 1); else list.push(t); inp.value = list.join(', '); drawTagChips(); },
+  tagChip: el => { const inp = $('#eTags'); const list = inp.value.split(',').map(s => s.trim()).filter(Boolean), t = tagOut(el.dataset.t), i = list.findIndex(x => x.toLowerCase() === t.toLowerCase()); if (i >= 0) list.splice(i, 1); else list.push(t); inp.value = list.join(', '); drawTagChips(); },
   /* Startfråga: skickas direkt, eller fylls i så att man skriver klart själv (data-fill). */
   chefStart: el => { const q = $('#chatQ'); if (!q) return; q.value = el.dataset.q; if (el.dataset.fill) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); return; } sendChef(); },
   intro: () => openIntro(),
@@ -2443,7 +3549,7 @@ const A = {
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && A[el.dataset.act]) { e.preventDefault(); if (el.closest('#optPanel[data-panel="add"]')) { S.panel = ''; render(); } A[el.dataset.act](el); } });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.role) { const p = personById(t.dataset.role); if (p) { p.role = t.value; call('personRole', { id: p.id, role: t.value }).then(() => toast(`${p.name}: ${ROLE_NAMES[t.value].toLowerCase()}.`)).catch(() => { if (dlgCtx.share) openShareBook(''); }); } }
+  if (t.dataset.role) { const p = personById(t.dataset.role); if (p) { p.role = t.value; call('personRole', { id: p.id, role: t.value }).then(() => toast(`${p.name}: ${tr(ROLE_NAMES[t.value]).toLowerCase()}.`)).catch(() => { if (dlgCtx.share) openShareBook(''); }); } }
   if (t.dataset.shelfi != null && S.shelfImp) { S.shelfImp.items[Number(t.dataset.shelfi)].skip = !t.checked; drawShelfImport(); }
   if (t.dataset.homepart) setHomePart(t.dataset.homepart, t.checked);
   if (t.dataset.reccat) { const p = recPrefs(); p.hide = p.hide.filter(c => c !== t.dataset.reccat).concat(t.checked ? [] : [t.dataset.reccat]); setRecPrefs(p); S.showHidden = false; render(); }
@@ -2467,7 +3573,7 @@ document.addEventListener('submit', e => {
 });
 
 /* Servern skickar med datan i sidan (window.__KB), så appen visas direkt. Ett vanligt anrop hämtar sedan det senaste och läser inkorgen. */
-if (window.__KB && window.__KB.me) { D = window.__KB; T.srv = D.timing; loaded = true; window.__kbLoaded = true; lastLoad = Date.now(); restorePrefs(); }
+if (window.__KB && window.__KB.me) { setData(window.__KB); T.srv = D.timing; loaded = true; window.__kbLoaded = true; lastLoad = Date.now(); } else setLang(prefGet(LANG_KEY) === 'fr');
 render();
 google.script.url.getLocation(loc => {
   KEY = (loc && loc.parameter && loc.parameter.k) || '';
