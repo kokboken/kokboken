@@ -1526,9 +1526,13 @@ function serverRun(fn, ...args){
     google.script.run.withSuccessHandler(resolve).withFailureHandler(err => { if (isNoKey(err)) showNoKey(); reject(err); })[fn](...args, KEY);
   });
 }
-/* Instagram, TikTok, YouTube och Facebook släpper inte in appar. Då behövs en skärmbild eller texten. */
+/* Instagram, TikTok, YouTube och Facebook släpper inte in appar. Då behövs en skärmbild eller texten.
+ * Undantag: med en YouTube-nyckel hos servern (D.youtube) läses receptet ur videons beskrivning. */
 const CLIP_SITES = /(^|[\/.])(instagram\.com|instagr\.am|tiktok\.com|youtube\.com|youtu\.be|facebook\.com|fb\.watch)([\/?#]|$)/i;
-const clipTip = () => D.ai
+const YT_SITE = /(^|[\/.])(youtube\.com|youtu\.be)([\/?#]|$)/i;
+const clipTip = () => D.youtube
+  ? '<strong>YouTube:</strong> klistra in länken, så hämtas receptet om det står i videons beskrivning.<br><strong>Instagram, TikTok och Facebook:</strong> länken fungerar inte. Ta en skärmbild där receptet syns och välj den med Fotografera recept, eller kopiera texten och klistra in den här om det går.'
+  : D.ai
   ? '<strong>Instagram, TikTok och andra videor:</strong> länken fungerar inte. Ta en skärmbild där receptet syns och välj den med Fotografera recept, eller kopiera texten och klistra in den här om det går.'
   : '<strong>Instagram, TikTok och andra videor:</strong> länken fungerar inte. Skriv in receptet själv.';
 /* Bara en länk till ett klipp, eventuellt med några ord från Dela-knappen: svarar länken, annars ''. */
@@ -1539,17 +1543,19 @@ function clipLink(t){
 const looksLikeUrl = t => /^https?:\S+$/i.test(String(t).trim());
 async function fetchFromUrl(){
   const url = $('#eUrl').value.trim(), info = $('#eUrlInfo'), btn = $('#eUrlBtn');
-  const clip = clipLink(url), text = !clip && !looksLikeUrl(url);
-  if (clip) {
+  const clip = clipLink(url), video = !!clip && !!D.youtube && YT_SITE.test(clip), text = !clip && !looksLikeUrl(url);
+  if (clip && !video) {
     $('#eSource').value = clip; $('#eUrl').value = '';
     info.innerHTML = `<span style="color:var(--lingon)">Receptet går inte att hämta från den länken.</span> Gör som i tipset ovanför. Länken är sparad som källa längre ner.`;
     return;
   }
   if (text && (!D.ai || url.length < 40)) { info.textContent = D.ai ? 'Klistra in hela länken, den börjar med https, eller hela receptets text.' : 'Klistra in hela länken till receptet, den börjar med https.'; $('#eUrl').focus(); return; }
-  btn.disabled = true; btn.textContent = 'Hämtar …'; info.textContent = text ? 'Claude läser texten …' : 'Läser sidan …';
+  btn.disabled = true; btn.textContent = 'Hämtar …'; info.textContent = text ? 'Claude läser texten …' : video ? 'Claude läser videons beskrivning …' : 'Läser sidan …';
   try {
-    fillEditor(await serverRun(text ? 'recipeFromText' : 'fetchRecipe', url), info);
+    fillEditor(await serverRun(text ? 'recipeFromText' : 'fetchRecipe', video ? clip : url), info);
   } catch (err) {
+    /* Videon blir källa även när receptet får läsas av från en skärmbild. */
+    if (video && $('#eSource') && !$('#eSource').value.trim()) $('#eSource').value = clip;
     info.innerHTML = `<span style="color:var(--lingon)">${esc(String(err && err.message || err).replace(/^Error:\s*/, ''))}</span>`;
   }
   btn.disabled = false; btn.textContent = 'Hämta';
@@ -1567,6 +1573,8 @@ function fillEditor(r, info){
   form.dataset.img = r.image || '';
   info.innerHTML = `<span style="color:var(--dill);font-weight:600">Klart: ${r.ingredients.length} ingredienser och ${r.steps.length} steg.</span> Läs igenom och ändra det som behövs innan du sparar.`
     + (r.ai ? ` <strong>Claude har läst av receptet. Kontrollera mängderna extra noga.</strong>` : r.guessed ? ` <strong>Sidan saknar receptformat, så appen har gissat vad som är ingredienser och steg. Kontrollera extra noga.</strong>` : '')
+    + (r.linked ? ' Receptet kommer från receptsidan som videon länkar till.' : '')
+    + (r.ingredients.length && !r.steps.length ? ' Stegen stod inte med, så dem får du skriva in själv.' : '')
     + (r.image ? `<label class="toggle" style="margin-top:8px"><input type="checkbox" id="eImgKeep" checked><img src="${esc(r.image)}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:6px"> Spara bilden från sidan</label>` : '');
 }
 /* Recept från foto: bilderna förminskas i telefonen och läses av av Claude på servern.
