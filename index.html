@@ -12,16 +12,16 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kokboken">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#FDFBF7" id="themecolor">
+<meta name="theme-color" content="#FDFBF7">
 <style>
-  /* Ljust är standard, som i appen. Appen meddelar när man byter läge. */
-  :root { --bg: #FDFBF7; --ink: #3A2A20; --muted: #7A6553; }
-  :root[data-theme="dark"] { --bg: #1C1612; --ink: #F2E9DF; --muted: #B5A391; }
+  /* Bara ljust läge, som i appen. */
+  :root { --bg: #FDFBF7; --ink: #3A2A20; --muted: #7A6553; color-scheme: light; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  /* Appen ligger i en ram som täcker skärmen, men lämnar plats för klockan överst och hemstrecket nederst på iPhone. */
+  /* Appen ligger i en ram som täcker skärmen, men lämnar plats för klockan överst på iPhone.
+     Ramen går ända ner: appens egen meny lämnar plats för hemstrecket. */
   /* På iPhone kan en ram växa till innehållets bredd. width: 1px och min-width: 100% håller den lika bred som skärmen.
      I liggande läge lämnas plats för kameran på sidorna. */
-  iframe { position: fixed; left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px); top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px); width: 1px; min-width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); max-width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); border: 0; background: var(--bg); }
+  iframe { position: fixed; left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px); top: env(safe-area-inset-top, 0px); bottom: 0; width: 1px; min-width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); max-width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); height: calc(100% - env(safe-area-inset-top, 0px)); border: 0; background: var(--bg); }
   .msg { max-width: 30em; margin: 0 auto; padding: 22vh 24px 24px; text-align: center; }
   .msg img { width: 88px; height: 88px; border-radius: 20px; }
   .msg h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 2rem; margin: 16px 0 8px; }
@@ -39,17 +39,8 @@
 <body>
 <script>
   /* Appens adresser hos Google. Med ?app=test används testappen. */
-  function setTheme(t) {
-    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
-    document.getElementById('themecolor').setAttribute('content', t === 'dark' ? '#1C1612' : '#FDFBF7');
-  }
-  try { setTheme(localStorage.getItem('kokboken-farg')); } catch (e) { setTheme('light'); }
-  window.addEventListener('message', function (e) {
-    var t = e.data && e.data.kokbokenTema;
-    if (t !== 'light' && t !== 'dark') return;
-    setTheme(t);
-    try { localStorage.setItem('kokboken-farg', t); } catch (err) {}
-  });
+  /* Det gamla valet av mörkt läge tas bort ur telefonen. */
+  try { localStorage.removeItem('kokboken-farg'); } catch (e) {}
   /* Lägg på hemskärmen. Android (Chrome) kan visa sin egen fråga via beforeinstallprompt.
      iPhone tillåter inte det, så där visas en instruktion. Inget visas om appen redan körs från hemskärmen. */
   var installEvent = null;
