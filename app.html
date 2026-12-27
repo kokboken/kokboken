@@ -86,6 +86,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .rcard .ttbadge{position:absolute;top:8px;left:8px}
 .rstar{position:absolute;top:6px;right:6px;height:24px;padding:0 7px;border-radius:99px;background:rgba(40,24,14,.55);color:#fff;font-size:.78rem;letter-spacing:1px;display:flex;align-items:center;justify-content:center}
 .ttbadge{display:inline-block;font-family:var(--sans);font-size:.7rem;font-weight:700;background:var(--dill-soft);color:var(--dill);padding:2px 8px;border-radius:99px;vertical-align:middle}
+.awaybar{position:sticky;top:env(safe-area-inset-top,0px);z-index:4;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0 0 12px;padding:6px 14px;border:0;border-radius:10px;background:var(--enamel);color:var(--on-enamel);font:inherit;font-size:.92rem;text-align:left;cursor:pointer;box-shadow:var(--shadow)}
+.awaybar .ab{font-size:1.2rem;line-height:1;flex:none}
+.awaybar strong{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.awaybar .at{flex:none;text-decoration:underline;text-underline-offset:3px}
+.awaytag{display:inline-block;background:var(--enamel-soft);color:var(--t0f);font-size:.87rem;font-weight:600;padding:3px 10px;border-radius:99px}
 .ttcheck{display:flex;gap:12px;align-items:flex-start;margin:12px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--dill-soft);cursor:pointer}
 .ttcheck input{width:22px;height:22px;margin-top:1px;accent-color:var(--dill);flex:none}
 .ttcheck span{display:flex;flex-direction:column;gap:2px}
@@ -886,7 +891,7 @@ txt: {
 'Dela': 'Partager',
 'Under din initial, Dela kokboken, bjuder du in andra. De kan få ändra eller bara läsa.': 'Sous votre initiale, Partager le livre, invitez d’autres personnes. Elles peuvent modifier ou seulement lire.',
 'Språk': 'Langue',
-'Med knappen FR eller SV överst på Hem byter du mellan svenska och franska. På franska översätts recepten automatiskt första gången du öppnar dem. Originalet ändras inte.': 'Le bouton FR ou SV en haut de l’accueil permet de passer du suédois au français. En français, les recettes sont traduites automatiquement la première fois que vous les ouvrez. L’original n’est pas modifié.',
+'Med knappen FR eller SV överst på Hem byter du mellan svenska och franska. Lägg till recept på vilket av språken du vill, så översätts de automatiskt till det andra. Originalet ändras inte.': 'Le bouton FR ou SV en haut de l’accueil permet de passer du suédois au français. Ajoutez vos recettes dans la langue de votre choix : elles sont traduites automatiquement dans l’autre. L’original ne change pas.',
 'På hemskärmen': 'Sur l’écran d’accueil',
 'Lägg Kokboken på telefonens hemskärm, så öppnas den som en app. Valen du gör, som sortering och filter, sparas i telefonen.': 'Ajoutez Kokboken à l’écran d’accueil du téléphone pour l’ouvrir comme une application. Vos choix, comme le tri et les filtres, sont enregistrés sur le téléphone.',
 'Dela kokboken': 'Partager le livre',
@@ -1180,6 +1185,12 @@ txt: {
 'Inte längre bland matlådorna.': 'Retiré des lunch box.',
 'Inte längre favorit.': 'Retiré des favoris.',
 'Ligger nu bland era recept': 'Maintenant dans vos recettes',
+'Ta bort recept': 'Supprimer la recette',
+'Ta bort receptet ur {0} för gott?': 'Supprimer définitivement la recette de « {0} » ?',
+'Nu ser du {0}': 'Vous consultez « {0} »',
+'Tillbaka': 'Retour',
+'Originalet på franska.': 'Original en français.',
+'Du ändrar originalet på franska. Översättningen görs om när du har sparat.': 'Vous modifiez l’original en français. La traduction sera refaite après l’enregistrement.',
 'Ta bort receptet för gott?': 'Supprimer définitivement la recette ?',
 'Receptet är borttaget.': 'La recette est supprimée.',
 'Ta bort bilden?': 'Supprimer la photo ?',
@@ -1644,35 +1655,41 @@ function looksFrench(text){
   return f > s;
 }
 const frMemo = new WeakMap();
-function isFrench(r){ if (!frMemo.has(r)) frMemo.set(r, looksFrench([r.title].concat(r.ingredients, r.steps || []).join('\n'))); return frMemo.get(r); }
+/* Receptets eget språk (originalets), även när det visas översatt. */
+function isFrench(r){ const b = r.sv || r; if (!frMemo.has(r)) frMemo.set(r, looksFrench([b.title].concat(b.ingredients, b.steps || []).join('\n'))); return frMemo.get(r); }
 /* Råvaror på franska till svenska, för säsongen, filtret och sökningen. Längst först, så att pomme de terre inte blir äpple. */
 const FOOD = LX.food.map(([f, sv]) => ({ re: new RegExp('(^| )(?:' + f + ')(?= |$)', 'g'), sv }));
 function frFood(t){ let s = ' ' + norm(t).replace(/[^a-z0-9]+/g, ' ') + ' '; FOOD.forEach(x => { s = s.replace(x.re, '$1' + x.sv); }); return s.trim(); }
 /* Receptets namn och ingredienser på svenska: originalet om det är översatt, annars med franska råvaror utbytta. */
 function svText(r){
-  if (r.sv) return { title: r.sv.title, ingredients: r.sv.ingredients };
-  return isFrench(r) ? { title: frFood(r.title), ingredients: r.ingredients.map(frFood) } : r;
+  const b = r.sv || r;
+  if (!isFrench(r)) return r.sv ? { title: b.title, ingredients: b.ingredients } : r;
+  return r.full && !FRON ? r : { title: frFood(b.title), ingredients: b.ingredients.map(frFood) };
 }
-/* Recepten på franska. Originalet ligger i r.sv; det är alltid det som redigeras och sparas (orig). */
+/* Recepten översätts åt båda hållen: svenska recept när appen är på franska och franska när den är på svenska (även för dem utan språkknapp).
+ * Originalet ligger i r.sv, vilket språk det än har; det är alltid det som redigeras och sparas (orig). */
 const TR_FIELDS = ['title', 'description', 'ingredients', 'steps', 'notes'];
 const orig = r => { if (!r || !r.sv) return r; const o = Object.assign({}, r, r.sv); delete o.sv; delete o.full; return o; };
+const otherLang = r => isFrench(r) !== FRON;
 function localizeRecipe(r){
+  if (!otherLang(r)) return;
   const T = D.tr || {}, base = r.sv || r, title = !isShelf(r) && T.ord && T.ord[base.title], full = T.rec && T.rec[r.id];
   if (!title && !full) return;
   if (!r.sv) { r.sv = {}; TR_FIELDS.forEach(k => { r.sv[k] = r[k]; }); }
   if (title) r.title = title;
   if (full) { r.full = true; ['description', 'ingredients', 'steps', 'notes'].forEach(k => { r[k] = full[k]; }); }
 }
-/* Tar emot datan från servern. På svenska används den som den är. På franska visas en kopia, så att det som sparas i telefonen är orört. */
+/* Tar emot datan från servern. På svenska utan franska recept används den som den är. Annars visas en kopia, så att det som sparas i telefonen är orört. */
 let D0 = null;
 /* Översättningar som telefonen har hämtat, tills de följer med datan från servern. Ett recept gäller bara så länge originalet är detsamma. */
-const trGot = { ord: {}, rec: {} }, srcOf = r => JSON.stringify(TR_FIELDS.map(k => r[k]));
+const trGot = { fr: {}, sv: {}, rec: {} }, trLang = () => FRON ? 'fr' : 'sv', srcOf = r => JSON.stringify(TR_FIELDS.map(k => r[k]));
 function setData(data){
   D0 = D = data; restorePrefs();
   setLang(!!data.langOn && prefGet(LANG_KEY) === 'fr');
   trMemo.clear();
-  if (!FRON) return;
-  D = Object.assign({}, data, { recipes: data.recipes.map(r => Object.assign({}, r)), tr: { ord: Object.assign({}, trGot.ord, data.tr && data.tr.ord), rec: {} } });
+  if (!FRON && !data.recipes.some(r => !isShelf(r) && isFrench(r))) return;
+  /* Namnen från servern gäller bara språket de hämtades för (tr.lang). */
+  D = Object.assign({}, data, { recipes: data.recipes.map(r => Object.assign({}, r)), tr: { ord: Object.assign({}, trGot[trLang()], data.tr && (data.tr.lang || 'fr') === trLang() && data.tr.ord), rec: {} } });
   D.recipes.forEach(r => { const g = trGot.rec[r.id]; if (g && g.src === srcOf(r)) D.tr.rec[r.id] = g.t; });
   Object.assign(D.tr.rec, data.tr && data.tr.rec);
   D.recipes.forEach(localizeRecipe);
@@ -1680,17 +1697,18 @@ function setData(data){
 /* Namn, taggar och råvaror som saknar översättning hämtas i omgångar i bakgrunden. */
 let namesBusy = false; const namesTried = new Set();
 async function translateMissing(){
-  if (!FRON || !D.ai || !KEY || namesBusy) return;
-  const want = new Set(), add = t => { t = String(t || '').trim(); if (t && !trOrd(t) && !namesTried.has(t)) want.add(t); };
-  D.recipes.forEach(r => { if (!isShelf(r) && !r.sv && !isFrench(r)) add(r.title); r.tags.forEach(t => { if (!isTT({ tags: [t] }) && !trWord(t)) add(t); }); });
-  D.season.forEach(s => { if (!TXT.has(s.category)) add(s.category); if (s.tips) add(s.tips); s.items.forEach(it => { add(it); add(it.split('(')[0]); }); });
+  if (!D.ai || !KEY || namesBusy) return;
+  const lang = trLang(), want = new Set(), add = t => { t = String(t || '').trim(); if (t && !trOrd(t) && !namesTried.has(lang + t)) want.add(t); };
+  D.recipes.forEach(r => { if (!isShelf(r) && !r.sv && otherLang(r)) add(r.title); if (FRON) r.tags.forEach(t => { if (!isTT({ tags: [t] }) && !trWord(t)) add(t); }); });
+  if (FRON) D.season.forEach(s => { if (!TXT.has(s.category)) add(s.category); if (s.tips) add(s.tips); s.items.forEach(it => { add(it); add(it.split('(')[0]); }); });
   const list = [...want].slice(0, 80); if (!list.length) return;
-  namesBusy = true; list.forEach(t => namesTried.add(t));
+  namesBusy = true; list.forEach(t => namesTried.add(lang + t));
   let ok = false;
   try {
-    const got = await serverRun('translateNames', list);
-    if (FRON && got && Object.keys(got).length) {
-      ok = true; Object.assign(trGot.ord, got); Object.assign(D.tr.ord, got); trMemo.clear(); D.recipes.forEach(localizeRecipe);
+    const got = await serverRun('translateNames', list, { lang });
+    if (got) Object.assign(trGot[lang], got);
+    if (lang === trLang() && D.tr && got && Object.keys(got).length) {
+      ok = true; Object.assign(D.tr.ord, got); trMemo.clear(); D.recipes.forEach(localizeRecipe);
       render(); if (S.detail) refreshOpen();
     }
   } catch (e) {}
@@ -1699,22 +1717,27 @@ async function translateMissing(){
 }
 /* Hela receptet översätts första gången det öppnas och sparas hos servern. */
 const trState = {};
-const needsTr = r => FRON && !!D.ai && !r.full && !isShelf(r) && !!(r.ingredients.length || r.steps.length) && !isFrench(orig(r));
+const needsTr = r => !!D.ai && !r.full && !isShelf(r) && !!(r.ingredients.length || r.steps.length) && otherLang(r);
 async function translateRecipe(id){
   if (trState[id]) return;
-  trState[id] = 'busy';
+  trState[id] = 'busy'; const lang = trLang();
   try {
     const got = await serverRun('translateRecipe', id);
-    if (!FRON) { delete trState[id]; return; }
-    if (got && got.ingredients) { const r = byId(id); if (r) { trGot.rec[id] = { src: srcOf(orig(r)), t: got }; D.tr.rec[id] = got; localizeRecipe(r); } delete trState[id]; } else trState[id] = 'same';
+    if (lang !== trLang()) { delete trState[id]; return; }
+    if (got && got.ingredients) { const r = byId(id); if (r) { const o = orig(r); trGot.rec[id] = { src: srcOf(o), t: got }; if (got.title) trGot[lang][o.title] = D.tr.ord[o.title] = got.title; D.tr.rec[id] = got; localizeRecipe(r); } delete trState[id]; } else trState[id] = 'same';
   } catch (e) { trState[id] = 'fail'; }
   if (S.detail && S.detail.id === id) refreshOpen();
   if (S.cook && S.cook.id === id) drawCook();
 }
+/* Efter en sparning görs översättningen till det andra språket klar i bakgrunden, så att nästa person slipper vänta. Franska recept alltid,
+ * svenska bara när den som sparar har språkknappen. Visas receptet själv översatt gör openRecipe det. */
+function prepTranslation(id){
+  const r = byId(id);
+  if (r && D.ai && !isShelf(r) && (r.ingredients.length || r.steps.length) && !needsTr(r) && !r.full && (isFrench(r) || D.langOn)) serverRun('translateRecipe', id).catch(() => {});
+}
 /* Raden i receptet: översätts, översatt (med originalet ett tryck bort) eller gick inte. */
 function trLine(r, showOrig){
-  if (!FRON) return '';
-  const t = r.full ? `${showOrig ? 'Originalet på svenska.' : 'Översatt automatiskt.'} <button class="link" data-act="trOrig">${showOrig ? 'Visa översättningen' : 'Visa originalet'}</button>`
+  const t = r.full ? `${showOrig ? isFrench(r) ? 'Originalet på franska.' : 'Originalet på svenska.' : 'Översatt automatiskt.'} <button class="link" data-act="trOrig">${showOrig ? 'Visa översättningen' : 'Visa originalet'}</button>`
     : !needsTr(r) || trState[r.id] === 'same' ? '' : trState[r.id] === 'fail' ? 'Översättningen gick inte att hämta. <button class="link" data-act="trRetry">Försök igen</button>' : 'Översätter receptet …';
   return t && `<p class="muted" style="margin:4px 0 0;font-size:.87rem" aria-live="polite">${t}</p>`;
 }
@@ -1722,6 +1745,7 @@ function switchLang(){
   const v = FRON ? 'sv' : 'fr';
   try { localStorage.setItem(LANG_KEY, v); } catch (e) {}
   if (D0) { D0.prefs = Object.assign({}, D0.prefs); D0.prefs[LANG_KEY] = v; }
+  Object.keys(trState).forEach(k => { if (trState[k] !== 'busy') delete trState[k]; });
   closeDlg(); setData(D0); render(); window.scrollTo(0, 0);
   /* Servern får veta språket först, så att den svarar på rätt språk när datan hämtas om. */
   pushPrefs(true);
@@ -2050,7 +2074,8 @@ function openFirstRecipe(){
   if (list) list.insertAdjacentHTML('afterbegin', `<button data-act="startStd"><strong>Välj ur ${esc(bookLabel(stdBook()))}</strong><small>Öppna ett recept och tryck på Spara i min kokbok</small></button>`);
 }
 const useStd = () => !isReader() && !!stdBook() && me().book !== stdBook() && D.books.some(b => b.id === stdBook()) && mine().filter(r => !isShelf(r) && !isTT(r)).length < SMALL_BOOK;
-const homeRecipes = () => useStd() ? mine().concat(D.recipes.filter(r => r.book === stdBook())) : mine();
+/* Tittar man i någon annans kokbok visar Hem den kokbokens recept. */
+const homeRecipes = () => isAway() ? bookRecipes() : useStd() ? mine().concat(D.recipes.filter(r => r.book === stdBook())) : mine();
 /* Hem (dec 2026): en ruta för sök och frågor. Innan man skriver visas de senast öppnade recepten och middagar som passar säsongen.
  * När man skriver visas Fråga kocken, de egna recepten och träffarna ur böckerna i bokhyllan. Sökningen är samma som i Recept. */
 const HOME_HITS = 12, HOME_SHELF = 8;
@@ -2071,7 +2096,7 @@ const homeQuick = meals => meals.filter(isQuick)
   .sort((a, b) => (isFav(b) ? 1 : 0) - (isFav(a) ? 1 : 0) || a.time - b.time || a.title.localeCompare(b.title, 'sv')).slice(0, RECENT_MAX);
 /* Visa alla på Hem: öppnar Recept med ett filter. En liten kokbok utan egna sådana recept visar standardkokbokens. */
 function showRecipes(has, set){
-  S.tab = 'recipes'; S.panel = ''; S.book = useStd() && !(has !== isMeal && mine().some(has)) ? stdBook() : ''; S.tt = 'without'; S.shelf = false; S.shelfBook = ''; clearFilters(); S.q = '';
+  S.tab = 'recipes'; S.panel = ''; S.book = isAway() ? S.book : useStd() && !(has !== isMeal && mine().some(has)) ? stdBook() : ''; S.tt = 'without'; S.shelf = false; S.shelfBook = ''; clearFilters(); S.q = '';
   set(); render(); window.scrollTo(0, 0);
 }
 function homeSearch(q){
@@ -2115,7 +2140,7 @@ function homeBody(){
   const row = r => `<li><button class="entry" data-act="open" data-id="${esc(r.id)}">${thumbHtml(r)}<span class="t">${esc(r.title)}${isTT(r) ? ' <span class="ttbadge">Att testa</span>' : ''}</span>${favMark(r, 'star')}<span class="m">${esc(isShelf(r) ? shelfWhere(r) : [r.book !== me().book && 'ur ' + bookLabel(r.book), r.time && r.time + ' min', plainTags(r).slice(0, 2).join(', ')].filter(Boolean).join(' · '))}</span></button></li>`;
   const part = (title, list, max, sh) => list.length ? `<div class="rowhead"><h3 class="hsec">${title} <span class="muted">${list.length}</span></h3>${list.length > max ? `<button class="link" data-act="homeAll" data-shelf="${sh}">Visa alla</button>` : ''}</div><ul class="index">${list.slice(0, max).map(row).join('')}</ul>` : '';
   return `${D.ai ? `<button class="askrow" data-act="homeAsk"><span class="ic">${ICONS.chef}</span><span>Fråga kocken: ”${esc(q)}”</span></button>` : ''}
-    ${part('Era recept', own, HOME_HITS, 0)}${part('I era böcker', shelf, HOME_SHELF, 1)}
+    ${part(isAway() ? 'Recept' : 'Era recept', own, HOME_HITS, 0)}${part('I era böcker', shelf, HOME_SHELF, 1)}
     ${own.length || shelf.length ? '' : `<p class="muted">Inga recept matchar.${D.ai ? ' Prova att fråga kocken.' : ''}</p>`}`;
 }
 function drawHome(){ const b = $('#homeBody'); if (b) b.innerHTML = homeBody(); const x = $('#homeX'); if (x) x.hidden = !S.homeQ; }
@@ -2135,7 +2160,7 @@ function homeAsk(){
 /* Kom igång: bara för nya kokböcker (inte standardkokboken). Konkreta steg som ger något eget (första receptet, hemskärmen) och
  * Lär kocken känna er. Kortet försvinner när stegen är gjorda eller när man stänger det. */
 function homeStart(){
-  if (me().book === stdBook() || !stdBook()) return '';
+  if (me().book === stdBook() || !stdBook() || isAway()) return '';
   try { if (localStorage.getItem('kokboken-komigang')) return ''; } catch (e) {}
   const steps = [!isReader() && ['startRecipe', 'Spara ert första recept', mine().some(r => !isShelf(r) && !isTT(r))],
     ['startHome', 'Lägg Kokboken på hemskärmen', homeSaved()],
@@ -2148,7 +2173,7 @@ function homeStart(){
 function viewHome(){
   const std = me().book === stdBook() || !stdBook(), book = D.books.find(b => b.id === me().book) || {}, hero = $('#heroSrc');
   const src = std ? hero && hero.getAttribute('src') : book.photo && photoUrl(book.photo, 200);
-  return `<div class="homepage">
+  return `<div class="homepage">${awayBar()}
     <div class="hometop">${src ? `<img class="heroface" src="${src}" alt="">` : ''}<span class="brand">${std ? 'Kokboken' : esc(bookLabel(me().book))}</span>${D.langOn ? `<button class="iconbtn langbtn" data-act="lang" data-notr aria-label="${FRON ? 'Byt till svenska' : 'Passer en français'}" lang="${FRON ? 'sv' : 'fr'}">${FRON ? 'SV' : 'FR'}</button>` : ''}<button class="iconbtn homeadj" data-act="homeParts" aria-label="Välj vad som visas på Hem">${ICONS.filter}</button><button class="avatar" data-act="menu" aria-label="Meny för ${esc(me().name || '')}">${esc((me().name || '?').slice(0, 1))}</button></div>
     <h1 class="htitle">Vad blir det i dag?</h1>
     <form id="homeForm" class="homeform" role="search"><input type="search" id="homeQ" placeholder="${D.ai ? 'Sök eller fråga' : 'Sök recept'}" aria-label="${D.ai ? 'Sök recept eller fråga kocken' : 'Sök recept'}" value="${esc(S.homeQ)}" autocomplete="off" enterkeyhint="search"><button type="button" id="homeX" data-act="homeClear" aria-label="Töm rutan" ${S.homeQ ? '' : 'hidden'}>✕</button></form>
@@ -2158,6 +2183,9 @@ function viewHome(){
 
 /* ================= Recept ================= */
 function curBook(){ return S.book && D.books.some(b => b.id === S.book) ? S.book : me().book; }
+/* I någon annans kokbok ligger en rad överst i Recept och på Hem, som följer med när man rullar. Ett tryck går tillbaka till den egna. */
+const isAway = () => curBook() !== me().book;
+const awayBar = () => isAway() ? `<button class="awaybar" data-act="book" data-top="1" data-id="${esc(me().book)}"><span class="ab" aria-hidden="true">←</span><strong>${tr(`Nu ser du ${bookLabel(curBook())}`)}</strong><span class="at">Tillbaka</span></button>` : '';
 function bookRecipes(){ const b = curBook(); return D.recipes.filter(r => r.book === b); }
 /* ================= Kategorier i Recept =================
  * Taggarna och ingredienserna sorteras i kategorier med ordlistor. Ordstammarna skrivs som norm() gör dem (å, ä -> a, ö -> o).
@@ -2282,7 +2310,7 @@ function viewRecipes(){
   /* Knappen Kokbok ligger bredvid sökrutan, eller i rubrikraden när sökrutan saknas (tom kokbok). */
   const bookBtn = D.books.length > 1 ? headBtn('bookPick', 'recipes', 'Kokbok', !own, 'book', 'Byt kokbok. Nu visas ' + bookName(book)) : '', inHead = !search || !tiles;
   const btns = tiles ? `${shown.some(r => { const f = facetsOf(r); return FACETS.some(([k]) => f[k].size); }) ? headBtn('filters', 'filter', 'Filter', chosenFilters() > 0, 'filter') : ''}${headBtn('recPrefs', 'sort', 'Sortera', P.sort !== 'fav' || P.hide.length > 0, 'sort')}${headBtn('viewToggle', S.view === 'grid' ? 'list' : 'grid', S.view === 'grid' ? 'Lista' : 'Rutnät', false, '', S.view === 'grid' ? 'Visa som lista' : 'Visa som rutnät')}` : '';
-  const head = `${S.panel ? '<div class="optback" data-act="panelClose"></div>' : ''}${panelWrap(inHead ? ['filter', 'sort', 'book'] : ['filter', 'sort'], `<div class="row phead">${title}<span class="spacer"></span><div class="hbtns">${inHead ? bookBtn : ''}${btns}</div>
+  const head = `${S.panel ? '<div class="optback" data-act="panelClose"></div>' : ''}${awayBar()}${panelWrap(inHead ? ['filter', 'sort', 'book'] : ['filter', 'sort'], `<div class="row phead">${title}<span class="spacer"></span><div class="hbtns">${inHead ? bookBtn : ''}${btns}</div>
       ${canAdd && !tiles ? `<button class="iconbtn primary" data-act="addMenu" aria-label="Lägg till">＋</button>` : ''}</div>`, shown, canAdd)}
     ${own ? '' : `<p class="lede" style="margin-bottom:12px">${isAdmin() ? 'Du kan ändra här eftersom du är admin.' : isReader() ? 'Här kan du läsa.' : 'Här kan du läsa. Öppna ett recept och tryck på Spara i min kokbok för att få en egen kopia.'}</p>`}`;
   if (canAdd && S.tt === 'only' && !nTests) return `${head}<div class="empty">Inget att testa än. Tryck på ＋, välj <strong>Nytt recept</strong> och spara med <strong>Spara i Att testa</strong>.</div>`;
@@ -2478,7 +2506,7 @@ function openHelp(){
     ${D.ai ? sec('Fråga kocken', tr('Bolla idéer, fråga om ersättningar eller vad ni kan laga med det ni har. Kocken känner till kokbokens recept och säsongen.') + (reader ? '' : tr(' Under din initial, Kockens stil, berättar ni vad ni gillar, så svarar kocken på ert sätt.'))) : ''}
     ${sec('Hem', tr(reader ? 'Skriv i rutan för att söka bland recepten.' : 'Skriv i rutan för att söka bland recepten och i era böcker.') + (D.ai ? tr(' Är det en fråga trycker du på Fråga kocken, så svarar kocken i fliken Kocken.') : '') + tr(' Under rutan står recepten du har öppnat senast, favoriterna, det som är klart på 30 minuter, bra matlådor och huvudrätterna. Tryck på en rubrik för att fälla ihop eller ut den. Med reglagen överst väljer du vad som visas.'))}
     ${reader ? '' : sec('Dela', tr('Under din initial, Dela kokboken, bjuder du in andra. De kan få ändra eller bara läsa.'))}
-    ${!D.langOn ? '' : sec('Språk', tr('Med knappen FR eller SV överst på Hem byter du mellan svenska och franska. På franska översätts recepten automatiskt första gången du öppnar dem. Originalet ändras inte.'))}
+    ${!D.langOn ? '' : sec('Språk', tr('Med knappen FR eller SV överst på Hem byter du mellan svenska och franska. Lägg till recept på vilket av språken du vill, så översätts de automatiskt till det andra. Originalet ändras inte.'))}
     ${sec('På hemskärmen', tr('Lägg Kokboken på telefonens hemskärm, så öppnas den som en app. Valen du gör, som sortering och filter, sparas i telefonen.'))}
   </div><div class="stickybar"><button class="btn primary" data-act="close">Klar</button></div>`);
 }
@@ -2516,7 +2544,7 @@ function drawDetail(){
     ${pic(r) ? `<div class="herowrap">${r.photos.length ? `<button class="photobtn" data-act="viewPhoto" aria-label="Visa bilden stort"><img class="hero-photo" src="${photoUrl(r.photos[d.photo] || r.photos[0], 900)}" alt="${esc(r.title)}"></button>` : `<img class="hero-photo" src="${photoUrl(pic(r), 900)}" alt="Omslaget till ${esc(r.shelf)}">`}${edit ? `<button class="addphoto" data-act="addPhoto" aria-label="Lägg till bild">＋ Bild</button>` : ''}</div>`
       : edit ? `<button class="addphoto empty" data-act="addPhoto">＋ Lägg till bild</button>` : ''}
     <h2>${esc(r.title)}</h2>
-    ${foreign ? `<p class="muted" style="margin:0 0 4px;font-size:.9rem">Ur ${esc(genBook(bookName(r.book)))}</p>` : ''}
+    ${foreign ? `<p style="margin:0 0 6px"><span class="awaytag">Ur ${esc(genBook(bookName(r.book)))}</span></p>` : ''}
     ${r.description ? `<p style="margin:0;color:var(--muted)">${esc(r.description)}</p>` : ''}
     ${trLine(shown, d.orig)}
     <div class="meta-row">
@@ -2525,14 +2553,15 @@ function drawDetail(){
     </div>
     ${r.photos.length > 1 ? `<div class="thumbs">${r.photos.map((p, i) => `<button data-act="photo" data-i="${i}" aria-pressed="${d.photo === i}" aria-label="Bild ${i + 1}"><img src="${photoUrl(p, 160)}" alt=""></button>`).join('')}</div>` : ''}
     ${(() => {
-      /* Under Laga nu: hjärtat (favorit; den som får ändra trycker på det, andra ser det bara om receptet är favorit) och ⋯, som fäller ut Välj version, Dela ingredienserna, Redigera och Ändra versioner. Läsare har Ingredienser bredvid Laga nu. */
+      /* Under Laga nu: hjärtat (favorit; den som får ändra trycker på det, andra ser det bara om receptet är favorit) och ⋯, som fäller ut Välj version, Dela ingredienserna, Redigera, Ändra versioner och Ta bort recept. Läsare har Ingredienser bredvid Laga nu. */
       const favTxt = isFav(r) ? `<span class="favstatic" aria-label="Favorit">${HEART} <small>Favorit</small></span>` : '';
       if (isReader()) return `<div class="actions">${shelf ? '' : '<button class="btn primary" data-act="cook">Laga nu</button><button class="btn" data-act="shareIng">Ingredienser</button>'}${favTxt}</div>`;
       const favBtn = edit && !shelf && !isTT(r) ? `<button class="iconbtn favbtn" data-act="fav" aria-pressed="${isFav(r)}" aria-label="${isFav(r) ? 'Favorit. Tryck för att ta bort' : 'Gör till favorit'}">${isFav(r) ? HEART : '♡'}</button><button class="iconbtn favbtn lunchbtn" data-act="lunch" aria-pressed="${isLunch(r)}" aria-label="${isLunch(r) ? 'Bra matlåda. Tryck för att ta bort' : 'Märk som bra matlåda'}">${ICONS.lunch}</button>` : favTxt;
       const verOn = !shelf && hasVersions(r);
       const items = [verOn ? `<button class="btn" data-act="verToggle">${d.verOpen ? 'Dölj versioner' : 'Välj version'}</button>` : '', shelf ? '' : '<button class="btn" data-act="shareIng">Dela ingredienserna</button>',
         edit ? '<button class="btn" data-act="edit">Redigera recept</button>' : '', edit && D.versionsOn && !shelf ? '<button class="btn" data-act="versions">Ändra versioner</button>' : '',
-        edit && foreign ? '<button class="btn" data-act="copyRecipe">Spara i min kokbok</button>' : ''].join('');
+        edit && foreign ? '<button class="btn" data-act="copyRecipe">Spara i min kokbok</button>' : '',
+        edit ? `<button class="btn danger" data-act="delRecipe" data-id="${esc(r.id)}">Ta bort recept</button>` : ''].join('');
       const has = !!items;
       /* Versioner: Välj version under ⋯ fäller ut reglagen. Är en annan version än grundreceptet vald syns en rad om det, som också fäller ut dem. */
       const verName = [VERSION_SEASONS.find(v => v[0] === d.ver.season), VERSION_LEVELS.find(v => v[0] && v[0] === d.ver.level)].filter(Boolean).map(v => v[1]).join(' · ') || 'Grund';
@@ -2562,7 +2591,7 @@ function openEditor(r, extra){
   const test = isTT(r) || !!(extra && extra.test) || (!r.id && S.tab === 'recipes' && S.tt === 'only'), pair = !r.id || isTT(r);
   const saveBtn = (t, main) => `<button class="btn${main ? ' primary' : ''}" type="submit" data-test="${t}">${t ? 'Spara i Att testa' : 'Spara i receptboken'}</button>`;
   showDlg(`<h2>${r.id ? 'Redigera recept' : 'Nytt recept'}</h2>
-    ${FRON && r.id && !isFrench(r) && !isShelf(r) ? '<p class="muted" style="margin:0 0 10px">Du ändrar originalet på svenska. Översättningen görs om när du har sparat.</p>' : ''}
+    ${r.id && D.ai && otherLang(r) && !isShelf(r) ? `<p class="muted" style="margin:0 0 10px">${isFrench(r) ? 'Du ändrar originalet på franska. Översättningen görs om när du har sparat.' : 'Du ändrar originalet på svenska. Översättningen görs om när du har sparat.'}</p>` : ''}
     <form id="editForm" data-id="${esc(r.id || '')}" data-totest="${esc(extra && extra.totestId || '')}">
       <label class="f" for="eTitle">Namn</label><input type="text" id="eTitle" required value="${esc(r.title)}">
       ${r.id && !isShelf(r) ? '' : `<div class="card" style="margin:14px 0 4px;padding:12px 14px">
@@ -2613,7 +2642,7 @@ async function saveEditor(form, by){
   const totestId = form.dataset.totest;
   const img = $('#eImgKeep') && $('#eImgKeep').checked ? form.dataset.img : '';
   try {
-    await call('saveRecipe', { recipe: r });
+    await call('saveRecipe', { recipe: r }); prepTranslation(id);
     if (totestId) await call('totestDelete', { id: totestId });
     if (img) { btn.textContent = 'Sparar bilden …'; try { await call('photoFromUrl', { recipeId: id, url: img }); } catch (e) { toast('Receptet är sparat, men bilden gick inte att hämta.'); openRecipe(id); return; } }
     toast(toTest ? 'Sparat i Att testa.' : btn.dataset.test ? 'Sparat i receptboken.' : 'Receptet är sparat.');
@@ -3465,7 +3494,7 @@ const A = {
   verToggle: () => { const b = $('#dlgBody'), top = b.scrollTop; S.detail.verOpen = !S.detail.verOpen; S.detail.more = false; drawDetail(); b.scrollTop = top; },
   detailMore: () => { const b = $('#dlgBody'), top = b.scrollTop; S.detail.more = !S.detail.more; drawDetail(); b.scrollTop = top; },
   newRecipe: () => openEditor(null),
-  delRecipe: el => ask('Ta bort receptet för gott?', 'Ta bort', async () => { closeDlg(); await call('deleteRecipe', { id: el.dataset.id }); toast('Receptet är borttaget.'); }),
+  delRecipe: el => ask((r => r && r.book !== me().book ? tr(`Ta bort receptet ur ${bookLabel(r.book)} för gott?`) : tr('Ta bort receptet för gott?'))(byId(el.dataset.id)), 'Ta bort', async () => { closeDlg(); await call('deleteRecipe', { id: el.dataset.id }); toast('Receptet är borttaget.'); }),
   addPhoto: () => { photoFor = S.detail.id; $('#photoInput').click(); },
   cover: el => { const id = $('#editForm').dataset.id; call('coverPhoto', { recipeId: id, photoId: el.dataset.p }).then(() => openEditor(byId(id))); },
   delPhoto: el => { const id = $('#editForm').dataset.id; ask('Ta bort bilden?', 'Ta bort', () => call('deletePhoto', { recipeId: id, photoId: el.dataset.p }).then(() => openEditor(byId(id)))); },
@@ -3479,7 +3508,7 @@ const A = {
   /* Sökrutan på Hem: Fråga kocken om det man skrivit, visa alla träffar i Recept, och töm rutan. */
   homeAsk: () => homeAsk(),
   homeClear: () => { S.homeQ = ''; render(); $('#homeQ').focus(); },
-  homeAll: el => { S.panel = ''; const q = S.homeQ; S.homeQ = ''; S.tab = 'recipes'; S.book = ''; S.tt = 'without'; clearFilters(); S.shelf = el.dataset.shelf === '1'; S.shelfBook = ''; S.q = q; render(); window.scrollTo(0, 0); },
+  homeAll: el => { S.panel = ''; const q = S.homeQ; S.homeQ = ''; S.tab = 'recipes'; S.tt = 'without'; clearFilters(); S.shelf = el.dataset.shelf === '1'; S.shelfBook = ''; S.q = q; render(); window.scrollTo(0, 0); },
   chef: () => openChef(),
   chefOther: () => openChef(),
   chatClear: () => { if (S.chatBusy) return; S.chat = []; saveChat(); render(); window.scrollTo(0, 0); },
@@ -3513,9 +3542,9 @@ const A = {
   mealsAll: () => showRecipes(isMeal, () => S.f.maltid.add('Huvudrätt')),
   favAll: () => showRecipes(isFav, () => { S.fav = true; }),
   lunchAll: () => showRecipes(isLunch, () => { S.lunch = true; }),
-  seasonRecipes: () => { closeDlg(); S.panel = ''; S.tab = 'recipes'; S.book = ''; S.tt = 'without'; S.shelf = false; S.shelfBook = ''; clearFilters(); S.q = ''; S.f.arstid.add('I säsong nu'); saveState(); render(); window.scrollTo(0, 0); },
+  seasonRecipes: () => { closeDlg(); S.panel = ''; if (S.tab !== 'home') S.book = ''; S.tab = 'recipes'; S.tt = 'without'; S.shelf = false; S.shelfBook = ''; clearFilters(); S.q = ''; S.f.arstid.add('I säsong nu'); saveState(); render(); window.scrollTo(0, 0); },
   seasonChip: () => { if (S.f.arstid.has('I säsong nu')) S.f.arstid.delete('I säsong nu'); else S.f.arstid.add('I säsong nu'); saveState(); render(); },
-  book: el => { S.panel = ''; S.book = el.dataset.id === me().book ? '' : el.dataset.id; clearFilters(); S.q = ''; render(); },
+  book: el => { S.panel = ''; S.book = el.dataset.id === me().book ? '' : el.dataset.id; clearFilters(); S.q = ''; render(); if (el.dataset.top) window.scrollTo(0, 0); },
   copyRecipe: el => { const id = S.detail.id; el.disabled = true; el.textContent = 'Sparar …'; call('copyRecipe', { id }).then(d => { S.book = ''; render(); toast('Receptet finns nu i din kokbok.'); if (d.result && byId(d.result)) openRecipe(d.result); }).catch(() => { el.disabled = false; el.textContent = 'Spara i min kokbok'; }); },
   addPerson: () => openAddPerson(''),
   addPersonTo: el => openAddPerson(el.dataset.id),
